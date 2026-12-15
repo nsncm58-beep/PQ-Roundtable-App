@@ -357,14 +357,12 @@ textarea:focus{border-color:var(--ink);background:#fff}
 @keyframes ruleIn{from{transform:scaleX(0);opacity:0}}
 @keyframes logoIn{from{opacity:0;transform:scale(.9)}}
 
-/* ---------- quarry contour header and logo shine (Home) ---------- */
+/* ---------- quarry contour header (Home) ---------- */
 .hero{position:relative;overflow:hidden}
 .hero .topo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hero .topo path{fill:none;stroke:#fff;stroke-width:.9;opacity:.17;stroke-linejoin:round;stroke-linecap:round}
 .hero .topo path.idx{stroke-width:1.6;opacity:.3}
 .hero>:not(.topo){position:relative}
-.sp-card[data-slot]::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-80px;width:60px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.9),transparent);transform:skewX(-18deg);animation:sheen 4.2s ease-in-out infinite;pointer-events:none}
-@keyframes sheen{0%,55%{left:-80px}100%{left:calc(100% + 80px)}}
 
 /* ---------- strata header (session and partner pages) ---------- */
 .strata{position:relative;background:#141414;color:#fff;overflow:hidden;padding:18px 16px 110px}
