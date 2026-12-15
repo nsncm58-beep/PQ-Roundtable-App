@@ -171,7 +171,7 @@ function viewSignin() {
     <img class="logo" src="assets/brand/roundtable-stacked.png" alt="Pit &amp; Quarry Roundtable &amp; Conference">
     <h2>${EVENT.dates}</h2><div class="where">${EVENT.venue} | ${EVENT.city}</div>
     <label class="lead" for="si-sel">Select your name to get started</label>
-    <div class="selwrap"><select id="si-sel"><option value="">Choose your name</option>${PEOPLE.map(p => { const t = p.name.split(" "); return `<option value="${p.id}">${esc(t.slice(1).join(" "))}, ${esc(t[0])} (${esc(p.company)})</option>`; }).join("")}</select>${ic("chev")}</div>
+    <div class="selwrap"><select id="si-sel"><option value="">Choose your name</option>${[["P&amp;Q staff", p => p.type === "staff"], ["Attendees", p => p.type !== "staff"]].map(([label, f]) => `<optgroup label="${label}">${PEOPLE.filter(f).map(p => { const t = p.name.split(" "); return `<option value="${p.id}">${esc(t.slice(1).join(" "))}, ${esc(t[0])} (${esc(p.company)})</option>`; }).join("")}</optgroup>`).join("")}</select>${ic("chev")}</div>
     <button class="btn block" id="si-go" data-act="signin" disabled>Continue</button>
     <button class="guest" data-act="guest">Not on the list? Browse as a guest</button>
     <a class="si-terms" href="#/terms">By continuing, you agree to the app's terms and conditions.</a>
