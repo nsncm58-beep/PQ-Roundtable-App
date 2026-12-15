@@ -469,6 +469,21 @@ textarea:focus{border-color:var(--ink);background:#fff}
 .si-terms{display:block;font-size:12px;color:var(--muted);text-decoration:underline;margin:0 0 6px}
 .sec-h .cnt{font-family:var(--sans);letter-spacing:0;text-transform:none;font-weight:600}
 .acts .btn{padding-left:10px;padding-right:10px}
+/* ---------- staff reports and the after-event screen ---------- */
+.row .num{flex:none;width:52px;text-align:right;font-family:var(--euro);font-weight:700;font-size:15px}
+.row .dev{flex:none;font-size:12px;color:var(--muted);text-align:right;max-width:96px}
+.row.head{background:var(--soft);padding:7px 12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.row.head .num{font-family:var(--sans);font-size:11px}
+.row.total{background:var(--soft)}
+.big{font-size:16.5px;line-height:1.3}
+.big b{font-family:var(--euro);font-size:27px;line-height:1;color:var(--red);margin-right:4px}
+.rp-more{margin-top:10px}
+.rp-more summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--red);padding:6px 2px 8px}
+#app.nobar{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+#app.nobar::after{display:none}
+#app.nobar.notabs{padding-bottom:0}
+.closed .where{margin-bottom:2px}
+
 /* ---------- install screen (phones in a browser) ---------- */
 #install{position:fixed;inset:0;z-index:78;background:#fff;display:flex;flex-direction:column;overflow-y:auto}
 #install .in-top{flex:none;background:var(--red);height:calc(env(safe-area-inset-top) + 40px);border-bottom:7px solid #000}

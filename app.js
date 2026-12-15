@@ -58,7 +58,7 @@ window.addEventListener("pagehide", saveNow);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
 const ud = () => (S.data[S.user || "guest"] = S.data[S.user || "guest"] || { notes: {}, met: {}, star: {} });
 const getNote = k => ud().notes[k] || "";
-const UI = { day: null, seg: "attendees", q: "", ptype: "all", aud: null, topic: 0, rot: 0, zoom: 1, draft: "", confirm: false };
+const UI = { day: null, seg: "attendees", q: "", ptype: "all", aud: null, topic: 0, rot: 0, zoom: 1, draft: "", confirm: false, staffOpen: false, offSignIn: false };
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ------------------------------- data -------------------------------- */
@@ -78,7 +78,7 @@ EVENT.days.forEach((d, i) => AGENDA[d.key].forEach(s => { s.day = d; s.dayIdx = 
 const speaker = id => SPEAKERS.find(s => s.id === id);
 
 /* ------------------------------- clock ------------------------------- */
-const CLOCKS = [["live", "Live clock"], ["pre", "Before the event"], ["0-600", "Tuesday, 10 a.m."], ["0-1170", "Tuesday, 7:30 p.m."], ["1-500", "Wednesday, 8:20 a.m."], ["1-610", "Wednesday, 10:10 a.m."], ["1-770", "Wednesday, 12:50 p.m."], ["post", "After the event"]];
+const CLOCKS = [["live", "Live clock"], ["pre", "Before the event"], ["0-600", "Tuesday, 10 a.m."], ["0-1170", "Tuesday, 7:30 p.m."], ["1-500", "Wednesday, 8:20 a.m."], ["1-610", "Wednesday, 10:10 a.m."], ["1-770", "Wednesday, 12:50 p.m."], ["post", "After the event"], ["closed", "After the app closes"]];
 function livePos() {
   const parts = {};
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
@@ -87,22 +87,34 @@ function livePos() {
   const i = EVENT.days.findIndex(d => d.date === date);
   if (i >= 0) return { d: i, m };
   if (date < EVENT.days[0].date) return { d: -1, m, days: Math.round((Date.parse(EVENT.days[0].date) - Date.parse(date)) / 864e5) };
-  return { d: 2, m };
+  return { d: 2, m, after: Math.round((Date.parse(date) - Date.parse(EVENT.days[EVENT.days.length - 1].date)) / 864e5) };
 }
 function clockSetting() {
   if (S.clock) return S.clock;
-  return livePos().d === 2 ? "1-500" : "live";   // the 2026 event is over, so the proof of concept opens mid-event
+  return DEMO_PAST_EVENT && livePos().d === 2 ? "1-500" : "live";   // the 2026 event is over, so the proof of concept opens mid-event
 }
 function nowPos() {
   const c = clockSetting();
   if (c === "live") return livePos();
   if (c === "pre") return { d: -1, m: 0, demo: true };
-  if (c === "post") return { d: 2, m: 0, demo: true };
+  if (c === "post" || c === "closed") return { d: 2, m: 0, demo: true };
   const [d, m] = c.split("-").map(Number);
   return { d, m, demo: true };
 }
 const clockLabel = () => (CLOCKS.find(c => c[0] === clockSetting()) || CLOCKS[0])[1];
 const sessState = (s, pos) => pos.d > s.dayIdx || (pos.d === s.dayIdx && pos.m >= s.end) ? "past" : (pos.d === s.dayIdx && pos.m >= s.start ? "live" : "");
+
+/* After-event mode: once the event has been over for CLOSE_AFTER_DAYS, people get a thank-you screen
+   with their notes and nothing else. P&Q staff can open the full app from that screen, and adding
+   ?open=1 to the address does the same for testing. */
+const CLOSE_AFTER_DAYS = 7;
+function isClosed() {
+  if (UI.staffOpen || /[?&]open=1/.test(location.search)) return false;
+  const c = clockSetting();
+  if (c === "closed") return true;
+  if (c !== "live") return false;
+  const p = livePos(); return p.d === 2 && p.after > CLOSE_AFTER_DAYS;
+}
 
 /* --------------------------- app sponsor ---------------------------- */
 function sponsor(place) {
@@ -135,7 +147,7 @@ function refreshBadges() {
   set("notes", noteCount()); set("alerts", annUnread());
   const c = $("#n-count"); if (c) { const n = noteCount(); c.textContent = `${n} note${n === 1 ? "" : "s"}`; }
 }
-const top = (title, back, skip) => `<header class="top">${back ? `<button class="back" data-act="back" aria-label="Back">${ic("back")}</button>` : ""}<h1>${esc(title)}</h1>${S.user ? headBtns(skip) : ""}</header>`;
+const top = (title, back, skip) => `<header class="top">${back ? `<button class="back" data-act="back" aria-label="Back">${ic("back")}</button>` : ""}<h1>${esc(title)}</h1>${S.user && !isClosed() ? headBtns(skip) : ""}</header>`;
 const avatar = (p, lg) => `<span class="av ${p.type}${lg ? " lg" : ""}">${p.ini}</span>`;
 function personRow(p) {
   const inner = `${avatar(p)}<span class="tx"><span class="nm">${esc(p.name)}</span><span class="co" style="display:block">${esc(p.company)}</span></span>`;
@@ -170,6 +182,25 @@ function strataScroll() {
 }
 const locLink = loc => MAP_SPOTS[loc] ? `<a class="loc" href="#/map/${enc(loc)}">${ic("pin")}${esc(loc)}</a>` : `<span class="loc">${ic("pin")}${esc(loc)}</span>`;
 const matches = (p, q) => !q || (p.name + " " + p.company).toLowerCase().includes(q);
+
+/* --------------------------- after the event -------------------------- */
+function viewClosed() {
+  const m = me(), n = S.user ? noteCount() : 0;
+  return `<div class="cover-top"></div><div class="signin closed">
+    <img class="logo" src="assets/brand/roundtable-stacked.png" alt="Pit &amp; Quarry Roundtable &amp; Conference">
+    <h2>Thank you for joining us</h2><div class="where">The ${EVENT.year} Roundtable in ${esc(EVENT.city.split(",")[0])} has wrapped.</div>
+    ${S.user ? `<p class="lead">${n ? `You saved ${n} note${n === 1 ? "" : "s"}` : "Your notes"}</p>
+      <p class="small muted" style="text-align:left;margin:-4px 0 10px">Notes stay on this device. Save a copy to keep them.</p>
+      <a class="btn block" href="#/notes">${ic("pencil")}Open my notes</a>
+      <div class="acts" style="margin-top:8px"><button class="btn line" data-act="dlnotes">${ic("down")}Text file</button><button class="btn line" data-act="dlcsv">${ic("grid")}CSV file</button></div>`
+      : `<p class="lead">Took notes in the app?</p><p class="small muted" style="text-align:left;margin:-4px 0 10px">Sign in with your name to open them and save a copy.</p>
+      <button class="btn block" data-act="offsignin">Sign in to see my notes</button>`}
+    ${isStaff() ? `<button class="btn dark block" data-act="staffopen" style="margin-top:8px">P&amp;Q staff: open the full app</button>` : ""}
+    ${clockSetting() !== "live" ? `<a class="guest" href="#/clock">Preview clock: ${clockLabel()}</a>` : ""}
+    <div class="si-sp">${sponsorCard("home")}</div>
+    <div class="si-terms" style="text-decoration:none;margin-top:8px">${m ? `Signed in as ${esc(m.name)}. <button data-act="signout" style="text-decoration:underline">Switch attendee</button> | ` : ""}<a href="#/terms" style="text-decoration:underline">Terms and conditions</a></div>
+  </div>`;
+}
 
 /* ------------------------------ sign-in ------------------------------ */
 function viewSignin() {
@@ -217,7 +248,7 @@ function viewHome() {
     ${annHome()}
     ${nnHtml}
     ${notesCard()}
-    ${isStaff() ? `<div class="sec-h"><span>P&amp;Q staff</span></div><a class="btn dark block" href="#/announce">${ic("send")}Send an announcement</a>` : ""}
+    ${isStaff() ? `<div class="sec-h"><span>P&amp;Q staff</span></div><a class="btn dark block" href="#/announce">${ic("send")}Send an announcement</a><a class="btn line block" href="#/reports" style="margin-top:8px">${ic("users")}Staff reports</a>` : ""}
     ${PUSH.status().on ? "" : `<a class="nudge" href="#/alerts">${ic("bell")}<span>Turn on notifications for announcements</span>${ic("chev")}</a>`}
     ${sp ? `<div style="margin-top:18px">${sp}</div>` : ""}
     <div class="sec-h"><span>Quick links</span></div>
@@ -290,7 +321,7 @@ function contourMap(svg, o) {
 const topoT0 = performance.now();
 function startTopo() {
   const svg = $(".hero .topo"); if (!svg) return;
-  contourMap(svg, { w: 480, h: 170, seed: 7, f: .0085, amp: .5, cx: 384, cy: 46, sx: 1.25, sy: 1, R: 215, levels: contourLevels(.12, .118, 11), t0: topoT0, speed: 1.6 });   /* speed: how fast the header's lines drift (1 = the opening's pace) */
+  contourMap(svg, { w: 480, h: 170, seed: 7, f: .0085, amp: .5, cx: 384, cy: 46, sx: 1.25, sy: 1, R: 215, levels: contourLevels(.12, .118, 11), t0: topoT0, speed: 1.3 });   /* speed: how fast the header's lines drift (1 = the opening's pace) */
 }
 
 /* ------------------------------- agenda ------------------------------ */
@@ -642,6 +673,20 @@ async function annStats() {
     $$("[data-sent]").forEach(e => { const x = s[e.dataset.sent]; if (x) e.textContent = ` | Delivered to ${x.success || 0} of ${x.recipients || 0} device${x.recipients === 1 ? "" : "s"}`; });
   } catch (e) {}
 }
+/* Anonymous counts for the staff reports: partner page views and taps on the "App made possible by"
+   slots. Each is filed under a random number for the device, never a name. P&Q staff are not counted. */
+const deviceId = () => { try { let d = localStorage.getItem("pqrt26.dev"); if (!d) { d = Math.random().toString(36).slice(2, 12); localStorage.setItem("pqrt26.dev", d); } return d; } catch (e) { return "nodev"; } };
+const DEMO_STATS = "pqrt26.demo.stats";
+const demoStats = () => { try { return JSON.parse(localStorage.getItem(DEMO_STATS)) || {}; } catch (e) { return {}; } };
+async function track(kind, item) {
+  if (isStaff() || !item) return;
+  await netReady;
+  const dev = deviceId();
+  try {
+    if (db) await db.ref(`shared/stats/${kind}/${item}/${dev}`).set(firebase.database.ServerValue.increment(1));
+    else if (!WANT_LIVE) { const s = demoStats(), k = s[kind] = s[kind] || {}, it = k[item] = k[item] || {}; it[dev] = (it[dev] || 0) + 1; localStorage.setItem(DEMO_STATS, JSON.stringify(s)); }
+  } catch (e) {}
+}
 async function sha256(s) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 const staffOpen = () => { try { return localStorage.getItem("pqrt26.staff") === STAFF_CODE_HASH; } catch (e) { return false; } };
 
@@ -695,7 +740,7 @@ const PUSH = {
 /* Ask for notifications right away. Signing in asks directly (the tap counts as the go-ahead the
    phone requires). Opening the app already signed in shows a sheet with one button, because a
    phone will not show its permission box without a tap. "Not now" holds for the session. */
-function pushCanAsk() { const s = PUSH.status(); return !!S.user && s.supported && !s.iosNeedsInstall && s.permission === "default" && !s.on; }
+function pushCanAsk() { const s = PUSH.status(); return !!S.user && !isClosed() && s.supported && !s.iosNeedsInstall && s.permission === "default" && !s.on; }
 async function pushAskNow() {
   if (!pushCanAsk()) return;
   const r = await PUSH.enable();
@@ -705,7 +750,7 @@ async function pushAskNow() {
 function pushSheet() {
   const el = $("#notif"), gate = $("#install");
   let later = false; try { later = sessionStorage.getItem("pqrt26.notif") === "1"; } catch (e) {}
-  if (!el || later || (gate && !gate.hidden)) return;
+  if (!el || later || isClosed() || (gate && !gate.hidden)) return;
   if (!pushCanAsk()) { const s = PUSH.status(); if (S.user && s.supported && !s.iosNeedsInstall && s.permission === "granted" && !s.on) PUSH.enable().then(() => { if (booted && ["home", "alerts"].includes(parse().name)) render(); }); return; }
   el.innerHTML = `<div><span class="ic">${ic("bell")}</span><h3>Turn on notifications</h3><p class="muted">Get schedule changes and reminders from P&amp;Q staff, even when the app is closed.</p><button class="btn block" data-act="pushon">${ic("bell")}Turn on notifications</button><button class="any" data-act="notiflater">Not now</button></div>`;
   el.hidden = false;
@@ -729,13 +774,54 @@ function viewAlerts() {
     ${ANN.list.length ? ANN.list.map(a => `<div class="card annc${a.ts > seen ? " new" : ""}"><div class="when">${a.ts > seen ? '<span class="tag now">New</span> ' : ""}${apWhen(a.ts)}</div><p>${esc(a.text)}</p></div>`).join("") : `<div class="empty">${ic("bell")}No announcements yet. Schedule changes and reminders from P&amp;Q staff will show up here.</div>`}
   </div>`;
 }
-function viewAnnounce() {
-  if (!isStaff()) return viewAlerts();
-  if (!staffOpen()) return `${top("Send an announcement", true)}<div class="wrap">
-    <div class="card"><b>P&amp;Q staff only</b><p class="small muted" style="margin:4px 0 12px">Enter the staff code to send announcements from this device. You only need to do this once.</p>
+const staffGate = title => `${top(title, true)}<div class="wrap">
+    <div class="card"><b>P&amp;Q staff only</b><p class="small muted" style="margin:4px 0 12px">Enter the staff code to use the staff tools on this device. You only need to do this once.</p>
       <input id="st-code" class="inp" type="password" autocomplete="off" placeholder="Staff code" aria-label="Staff code">
       <div class="acts"><button class="btn block" data-act="unlock">${ic("check")}Unlock</button></div></div>
   </div>`;
+
+/* Staff reports: who has notifications on, taps on the sponsor slots and partner page views. */
+const SLOT_NAMES = { signin: "Sign-in screen", home: "Home", agenda: "Agenda", topics: "Topics", people: "People", map: "Resort map", notes: "My notes" };
+function viewReports() {
+  if (!isStaff()) return viewHome();
+  if (!staffOpen()) return staffGate("Staff reports");
+  const wait = `<div class="card small muted">Loading</div>`;
+  return `${top("Staff reports", true)}<div class="wrap">
+    ${WANT_LIVE ? "" : `<div class="demo-note"><b>Demo mode:</b> this copy of the app is not connected to the shared database, so these numbers only cover this device.</div>`}
+    <div class="sec-h" style="margin-top:6px"><span>Notifications</span></div><div id="rp-push">${wait}</div>
+    <div class="sec-h"><span>"App made possible by" taps</span></div><div id="rp-taps">${wait}</div>
+    <div class="sec-h"><span>Partner page views</span></div><div id="rp-views">${wait}</div>
+    <p class="small muted" style="margin:14px 2px 0">Tap and view counts leave out P&amp;Q staff. "People" counts separate phones and browsers, so someone using two devices counts twice.</p>
+  </div>`;
+}
+async function fillReports() {
+  await netReady;
+  let tokens = {}, stats = {};
+  try {
+    if (db) { const [a, b] = await Promise.all([db.ref("shared/pushTokens").once("value"), db.ref("shared/stats").once("value")]); tokens = a.val() || {}; stats = b.val() || {}; }
+    else { stats = demoStats(); if (PUSH.status().on) tokens[S.user] = { demo: { ua: navigator.userAgent } }; }
+  } catch (e) { const el = $("#rp-push"); if (el) el.innerHTML = `<div class="card small">The reports could not be loaded. Check your connection.</div>`; return; }
+  if (!$("#rp-push")) return;
+  const dev = ua => /iPhone|iPad|iPod/.test(ua || "") ? "iPhone or iPad" : /Android/.test(ua || "") ? "Android" : "Computer";
+  const on = PEOPLE.filter(p => tokens[p.id]), off = PEOPLE.filter(p => !tokens[p.id]), guests = tokens.guest ? Object.keys(tokens.guest).length : 0;
+  const prow = (p, extra) => `<a class="row" href="#/person/${p.id}">${avatar(p)}<span class="tx"><span class="nm">${esc(p.name)}</span><span class="co" style="display:block">${esc(p.company)}</span></span>${extra ? `<span class="dev">${extra}</span>` : ""}</a>`;
+  $("#rp-push").innerHTML = `<div class="card"><div class="big"><b>${on.length}</b> of ${PEOPLE.length} people have notifications on</div>${guests ? `<p class="small muted" style="margin-top:4px">Plus ${guests} guest device${guests === 1 ? "" : "s"}.</p>` : ""}</div>
+    ${on.length ? `<div class="list" style="margin-top:10px">${on.map(p => prow(p, [...new Set(Object.values(tokens[p.id]).map(t => dev(t && t.ua)))].join(", "))).join("")}</div>` : ""}
+    <details class="rp-more"><summary>Not on yet (${off.length})</summary><div class="list">${off.map(p => prow(p)).join("")}</div></details>`;
+  const count = o => { const v = Object.values(o || {}); return [v.length, v.reduce((a, b) => a + (+b || 0), 0)]; };
+  const head = (a, b) => `<div class="row head"><span class="tx">${a}</span><span class="num">People</span><span class="num">${b}</span></div>`;
+  const taps = Object.entries(stats.sponsorTaps || {}).map(([k, o]) => [SLOT_NAMES[k] || k, ...count(o)]).sort((a, b) => b[2] - a[2]);
+  const everyone = new Set(Object.values(stats.sponsorTaps || {}).flatMap(o => Object.keys(o || {})));
+  $("#rp-taps").innerHTML = taps.length ? `<div class="list">${head("Where it was tapped", "Taps")}${taps.map(t => `<div class="row"><span class="tx"><span class="nm">${esc(t[0])}</span></span><span class="num">${t[1]}</span><span class="num">${t[2]}</span></div>`).join("")}<div class="row total"><span class="tx"><span class="nm">All placements</span></span><span class="num">${everyone.size}</span><span class="num">${taps.reduce((a, t) => a + t[2], 0)}</span></div></div>`
+    : `<div class="card small muted">No taps yet.</div>`;
+  const views = Object.entries(stats.partnerViews || {}).map(([id, o]) => [partner(id), ...count(o)]).filter(v => v[0]).sort((a, b) => b[1] - a[1] || b[2] - a[2]);
+  $("#rp-views").innerHTML = views.length ? `<div class="list">${head("Partner", "Views")}${views.map(v => `<a class="row" href="#/partner/${v[0].id}"><span class="tx"><span class="nm">${esc(v[0].name)}</span><span class="co" style="display:block">${v[0].tier[0].toUpperCase() + v[0].tier.slice(1)} partner${isAppSponsor(v[0].id) ? " | made the app possible" : ""}</span></span><span class="num">${v[1]}</span><span class="num">${v[2]}</span></a>`).join("")}</div>`
+    : `<div class="card small muted">No partner pages viewed yet.</div>`;
+}
+
+function viewAnnounce() {
+  if (!isStaff()) return viewAlerts();
+  if (!staffOpen()) return staffGate("Send an announcement");
   const max = 240, t = UI.draft || "";
   return `${top("Send an announcement", true)}<div class="wrap">
     ${UI.confirm ? `<div class="card"><div class="sub-h">Send this to every attendee?</div><div class="preview"><b>${esc(PUSH_TITLE)}</b><span>${esc(t)}</span></div><p class="small muted" style="margin-top:10px">It appears in the app for everyone${db ? " and goes out as a notification to every device that has them turned on" : ""}. It cannot be unsent.</p><div class="acts"><button class="btn" data-act="ansend">${ic("send")}Send now</button><button class="btn line" data-act="ancancel">Keep editing</button></div></div>`
@@ -747,8 +833,8 @@ function viewAnnounce() {
 }
 
 /* ------------------------------- router ------------------------------ */
-const VIEWS = { home: viewHome, agenda: viewAgenda, session: viewSession, topics: viewTopics, people: viewPeople, person: viewPerson, partner: viewPartner, map: viewMap, video: viewVideo, notes: viewNotes, info: viewInfo, clock: viewClock, alerts: viewAlerts, announce: viewAnnounce, terms: viewTerms };
-const TABOF = { home: "home", agenda: "agenda", session: "agenda", topics: "topics", people: "people", person: "people", partner: "people", map: "home", video: "home", notes: "home", info: "home", clock: "home", alerts: "home", announce: "home", terms: "home" };
+const VIEWS = { home: viewHome, agenda: viewAgenda, session: viewSession, topics: viewTopics, people: viewPeople, person: viewPerson, partner: viewPartner, map: viewMap, video: viewVideo, notes: viewNotes, info: viewInfo, clock: viewClock, alerts: viewAlerts, announce: viewAnnounce, reports: viewReports, terms: viewTerms };
+const TABOF = { home: "home", agenda: "agenda", session: "agenda", topics: "topics", people: "people", person: "people", partner: "people", map: "home", video: "home", notes: "home", info: "home", clock: "home", alerts: "home", announce: "home", reports: "home", terms: "home" };
 const TABS = [["home", "Home", "home"], ["agenda", "Agenda", "cal"], ["topics", "Topics", "chat"], ["people", "People", "users"]];
 const parseH = h => { const [name, ...arg] = h.replace(/^#\/?/, "").split("/"); return { name: VIEWS[name] ? name : "home", arg: arg.map(a => { try { return decodeURIComponent(a); } catch (e) { return a; } }) }; };
 const parse = () => parseH(location.hash);
@@ -773,13 +859,23 @@ function setSeg(btn) { const seg = btn.parentElement, btns = $$("button", seg); 
 
 function render(anim) {
   const app = $("#app"), tabs = $("#tabs"), scr = $("#screen");
-  const r = parse();
+  const r = parse(), closed = isClosed();
+  app.classList.toggle("nobar", closed);
+  if (closed) {
+    /* after the event: the thank-you screen, plus notes and terms (and the preview clock while previewing) */
+    const open = ["notes", "terms"].concat(clockSetting() !== "live" ? ["clock"] : []);
+    tabs.hidden = true;
+    if (!S.user && UI.offSignIn && r.name !== "terms") { app.classList.add("notabs"); scr.innerHTML = viewSignin(); animate(scr, anim); return; }
+    if (!open.includes(r.name) || (!S.user && r.name === "notes")) { app.classList.add("notabs"); scr.innerHTML = viewClosed(); animate(scr, anim); return; }
+    app.classList.remove("notabs"); scr.innerHTML = VIEWS[r.name](r.arg); $$("textarea").forEach(grow); animate(scr, anim); return;
+  }
   if (!S.user) { app.classList.add("notabs"); tabs.hidden = true; scr.innerHTML = r.name === "terms" ? viewTerms() : viewSignin(); animate(scr, anim); return; }
   app.classList.remove("notabs"); tabs.hidden = false;
   scr.innerHTML = VIEWS[r.name](r.arg);
   setTab(TABOF[r.name]);
   if (r.name === "people") fillPeople();
   if (r.name === "announce") annStats();
+  if (r.name === "reports") fillReports();
   if (r.name === "notes" && r.arg[0] === "new") { const t = $('textarea[data-note="general:pad"]'); if (t) setTimeout(() => t.focus(), 380); }
   if (r.name === "topics") refreshCounts();
   if (r.name === "home") startTopo();
@@ -835,7 +931,9 @@ window.addEventListener("hashchange", () => {
   closeOverlay(); render(kind);
   window.scrollTo(0, back ? (scrolls[h] || 0) : 0);
   if (job) { const t = $(job.sel); if (t) fly(job.src, job.from, t); }
+  if (S.user && !isClosed() && r.name === "partner" && partner(r.arg[0])) track("partnerViews", r.arg[0]);
 });
+document.addEventListener("click", e => { const a = e.target.closest("a[data-slot]"); if (a) track("sponsorTaps", a.dataset.slot); }, true);
 function go(hash) { if (location.hash === hash) { render("tab"); window.scrollTo(0, 0); } else location.hash = hash; }
 function swap(hash) { history.replaceState(null, "", hash); stack[stack.length - 1] = hash; }
 
@@ -852,7 +950,7 @@ document.addEventListener("click", async e => {
   const act = el.dataset.act, v = el.dataset.v, id = el.dataset.id;
   switch (act) {
     case "back": { const r = parse(); if (stack.length > 1) history.back(); else go("#/" + (TABOF[r.name] || "home")); break; }
-    case "signin": { const pid = $("#si-sel").value; if (!person(pid)) break; S.user = pid; save(); pushAskNow(); go("#/home"); toast("Welcome, " + person(pid).name.split(" ")[0]); break; }
+    case "signin": { const pid = $("#si-sel").value; if (!person(pid)) break; S.user = pid; UI.offSignIn = false; save(); pushAskNow(); go("#/home"); toast("Welcome, " + person(pid).name.split(" ")[0]); break; }
     case "guest": S.user = "guest"; save(); pushAskNow(); go("#/home"); break;
     case "signout": S.user = null; save(); UI.aud = null; go("#/home"); break;
     case "day": { UI.day = v; setSeg(el); const l = $("#ag-list"); l.innerHTML = agList(v, nowPos()); animate(l, "soft"); placeCore(true); break; }
@@ -891,6 +989,8 @@ document.addEventListener("click", async e => {
     case "inskip": $("#install .sheet").hidden = false; break;
     case "inback": if (e.target === el || el.tagName === "BUTTON") $("#install .sheet").hidden = true; break;
     case "inanyway": try { sessionStorage.setItem("pqrt26.a2hs", "1"); } catch (err) {} $("#install").remove(); setTimeout(pushSheet, 500); break;
+    case "offsignin": UI.offSignIn = true; render("soft"); break;
+    case "staffopen": UI.staffOpen = true; go("#/home"); break;
     case "openalerts": $("#annbar").classList.remove("show"); go("#/alerts"); break;
     case "notiflater": try { sessionStorage.setItem("pqrt26.notif", "1"); } catch (err) {} $("#notif").hidden = true; break;
     case "pushon": { el.disabled = true; $("#notif").hidden = true; const r = await PUSH.enable(); toast(r.ok ? "Notifications are on" : PUSH_WHY[r.reason] || PUSH_WHY.error); render(); break; }
@@ -981,6 +1081,7 @@ if ("serviceWorker" in navigator) {
 window.addEventListener("resize", () => placeCore());
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeCore());
 netReady = netInit().catch(() => {});
+{ const r0 = parse(); if (S.user && !isClosed() && r0.name === "partner" && partner(r0.arg[0])) track("partnerViews", r0.arg[0]); }
 render("tab");
 booted = true;
 setTimeout(pushSheet, $("#splash") ? 2700 : 700);
