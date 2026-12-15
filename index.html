@@ -304,7 +304,7 @@ textarea:focus{border-color:var(--ink);background:#fff}
 #splash::before{content:"";position:absolute;inset:0 0 auto 0;height:calc(env(safe-area-inset-top) + 58px);background:var(--red);border-bottom:9px solid #000}
 #splash::after{content:"";position:absolute;inset:auto 0 0 0;height:34px;background:#000}
 #splash .lg{width:210px}
-#splash .sp{margin-top:34px;text-align:center}
+#splash .sp{margin-top:20px;text-align:center}
 #splash .sp span{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
 #splash .sp img{height:64px;margin:0 auto}
 #splash.out{opacity:0;pointer-events:none}
@@ -349,33 +349,29 @@ textarea:focus{border-color:var(--ink);background:#fff}
 .a-soft{animation:soft .32s cubic-bezier(.2,.8,.2,1) both!important}
 #overlay{animation:fade .2s ease both}
 #overlay img{animation:pop .28s cubic-bezier(.2,.9,.3,1) both}
-#splash .lg{animation:pop .5s .58s cubic-bezier(.2,.9,.3,1.1) both}
-#splash .sp{animation:up .42s .82s cubic-bezier(.2,.8,.2,1) both}
+#splash .lg{animation:logoIn .64s .18s cubic-bezier(.2,.8,.2,1) both}
+#splash .sp{animation:up .42s .74s cubic-bezier(.2,.8,.2,1) both}
 
-/* ---------- rock-split opening ---------- */
+/* ---------- opening: pit-map contour lines (the .stone texture is used by the Topics dial and Home buttons) ---------- */
 .stone{background-color:#24211e;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(160deg,#39342f,#161412)}
-#splash .slab{position:absolute;inset:0;z-index:2}
-#splash .slab.l{clip-path:polygon(0 0,52% 0,46% 12%,55% 24%,44% 38%,53% 50%,45% 63%,56% 76%,47% 88%,51% 100%,0 100%)}
-#splash .slab.r{clip-path:polygon(100% 0,52% 0,46% 12%,55% 24%,44% 38%,53% 50%,45% 63%,56% 76%,47% 88%,51% 100%,100% 100%)}
-#splash.go .slab.l{animation:splitL .85s .36s cubic-bezier(.6,0,.3,1) forwards}
-#splash.go .slab.r{animation:splitR .85s .36s cubic-bezier(.6,0,.3,1) forwards}
-@keyframes splitL{0%{transform:none}7%{transform:translate(-2px,1px)}14%{transform:translate(1px,-1px)}21%{transform:translate(-4px,0)}100%{transform:translate(-108%,4%) rotate(-6deg)}}
-@keyframes splitR{0%{transform:none}7%{transform:translate(2px,-1px)}14%{transform:translate(-1px,1px)}21%{transform:translate(4px,0)}100%{transform:translate(108%,-4%) rotate(6deg)}}
-#splash .crack{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
-#splash .crack polyline{fill:none;stroke:#ff6a5c;stroke-width:.9;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 3px #ff3b30)}
-#splash.go .crack polyline{animation:crack .38s ease-in forwards}
-#splash.go .crack{animation:fadeo .25s .5s forwards}
-@keyframes crack{to{stroke-dashoffset:0}}
-@keyframes fadeo{to{opacity:0}}
-#splash .dust{position:absolute;inset:0;z-index:3;pointer-events:none}
-#splash .dust i{position:absolute;width:var(--s);height:var(--s);background:#7a736a;clip-path:polygon(20% 0,80% 10%,100% 60%,60% 100%,0 70%);opacity:0}
-#splash.go .dust i{animation:dust .85s ease-out both}
-@keyframes dust{0%{opacity:0;transform:none}8%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(220deg)}}
+#splash::before,#splash::after{z-index:1}
+#splash::before{animation:bandIn .38s cubic-bezier(.2,.8,.2,1) both}
+#splash::after{animation:footIn .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bandIn{from{transform:translateY(-100%)}}
+@keyframes footIn{from{transform:translateY(100%)}}
+#splash .topo{position:absolute;inset:0;width:100%;height:100%}
+#splash .topo path{fill:none;stroke:#dcd6cb;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;transform-box:view-box;animation:ringIn .9s cubic-bezier(.2,.75,.2,1) both}
+#splash .topo path.idx{stroke:#c6beaf;stroke-width:1.6}
+@keyframes ringIn{0%{transform:scale(.18);opacity:0}35%{opacity:1}100%{transform:none;opacity:1}}
+#splash .lg,#splash .rl,#splash .sp{position:relative;z-index:1}
+#splash .rl{width:64px;height:3px;border-radius:2px;background:var(--red);margin-top:26px;animation:ruleIn .42s .54s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ruleIn{from{transform:scaleX(0);opacity:0}}
+@keyframes logoIn{from{opacity:0;transform:scale(.9)}}
 
 /* ---------- quarry contour header, stats and logo shine (Home) ---------- */
 .hero{position:relative;overflow:hidden}
 .hero .topo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.hero .topo path{fill:none;stroke:#fff;stroke-width:.9;opacity:.17}
+.hero .topo path{fill:none;stroke:#fff;stroke-width:.9;opacity:.17;stroke-linejoin:round;stroke-linecap:round}
 .hero .topo path.idx{stroke-width:1.6;opacity:.3}
 .hero>:not(.topo){position:relative}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -555,7 +551,7 @@ textarea:focus{border-color:var(--ink);background:#fff}
 <div id="annbar" data-act="openalerts" role="alert"></div>
 <div id="notif" class="bsheet" hidden></div>
 <div id="install" hidden></div>
-<div id="splash"><div class="slab l stone"></div><div class="slab r stone"></div><svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline pathLength="1" points="52,0 46,12 55,24 44,38 53,50 45,63 56,76 47,88 51,100"/></svg><div class="dust"></div></div>
+<div id="splash"><svg class="topo" viewBox="0 0 282 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>

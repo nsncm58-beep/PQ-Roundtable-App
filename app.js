@@ -234,27 +234,61 @@ function annHome() {
   return `<a class="notice ann" href="#/alerts"><b>${ic("bell")}Announcement | ${apWhen(a.ts)}</b>${esc(a.text)}</a>`;
 }
 
-/* Home graphic: drifting quarry contour lines. */
+/* Contour lines for the opening screen and the Home header. Every line traces one height on a
+   single, slowly shifting surface (marching squares over smooth noise), so the lines nest and never
+   cross, the way they do on a real pit map. */
+function smoothNoise(seed) {
+  let s = seed >>> 0; const r = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296, perm = [...Array(256).keys()], g = new Float32Array(256);
+  for (let i = 255; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [perm[i], perm[k]] = [perm[k], perm[i]]; }
+  for (let i = 0; i < 256; i++) g[i] = r();
+  const p = new Uint8Array(512); for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+  return (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * xf * (xf * (xf * 6 - 15) + 10), v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
+    const a = g[p[(xi & 255) + p[yi & 255]]], b = g[p[((xi + 1) & 255) + p[yi & 255]]], c = g[p[(xi & 255) + p[(yi + 1) & 255]]], d = g[p[((xi + 1) & 255) + p[(yi + 1) & 255]]];
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+}
+const contourLevels = (a, step, n) => Array.from({ length: n }, (_, i) => +(a + i * step).toFixed(3));
+function contourMap(svg, o) {
+  const S = 5, gw = Math.ceil(o.w / S) + 3, gh = Math.ceil(o.h / S) + 3, F = new Float32Array(gw * gh), n1 = smoothNoise(o.seed), n2 = smoothNoise(o.seed + 3);
+  const paths = o.levels.map((L, i) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); if (i % 3 === 1) p.setAttribute("class", "idx"); svg.appendChild(p); return p; });
+  const draw = t => {
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+      const x = (i - 1) * S, y = (j - 1) * S;
+      F[j * gw + i] = (.64 * n1(x * o.f + t * .03, y * o.f - t * .016) + .36 * n2(x * o.f * 2.05 - t * .04, y * o.f * 2.05 + t * .024) - .5) * o.amp + Math.hypot((x - o.cx) / o.sx, (y - o.cy) / o.sy) / o.R;
+    }
+    o.levels.forEach((L, k) => {
+      let d = "";
+      for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) {
+        const a = F[j * gw + i], b = F[j * gw + i + 1], c = F[(j + 1) * gw + i + 1], e = F[(j + 1) * gw + i], idx = (a > L ? 8 : 0) | (b > L ? 4 : 0) | (c > L ? 2 : 0) | (e > L ? 1 : 0);
+        if (idx === 0 || idx === 15) continue;
+        const X = (i - 1) * S, Y = (j - 1) * S;
+        const T = () => (X + S * (L - a) / (b - a)).toFixed(1) + " " + Y, B = () => (X + S * (L - e) / (c - e)).toFixed(1) + " " + (Y + S), Lf = () => X + " " + (Y + S * (L - a) / (e - a)).toFixed(1), Rt = () => (X + S) + " " + (Y + S * (L - b) / (c - b)).toFixed(1);
+        switch (idx) {
+          case 1: case 14: d += "M" + Lf() + "L" + B(); break;
+          case 2: case 13: d += "M" + B() + "L" + Rt(); break;
+          case 3: case 12: d += "M" + Lf() + "L" + Rt(); break;
+          case 4: case 11: d += "M" + T() + "L" + Rt(); break;
+          case 6: case 9: d += "M" + T() + "L" + B(); break;
+          case 7: case 8: d += "M" + T() + "L" + Lf(); break;
+          case 5: d += "M" + T() + "L" + Lf() + "M" + B() + "L" + Rt(); break;
+          case 10: d += "M" + T() + "L" + Rt() + "M" + Lf() + "L" + B(); break;
+        }
+      }
+      paths[k].setAttribute("d", d);
+    });
+  };
+  const t0 = o.t0 || performance.now();
+  draw((performance.now() - t0) / 1000);
+  if (!RM) { let f = 0; requestAnimationFrame(function loop(now) { if (!svg.isConnected) return; if (++f % 2 === 0) draw((now - t0) / 1000); requestAnimationFrame(loop); }); }
+  return paths;
+}
 const topoT0 = performance.now();
 function startTopo() {
   const svg = $(".hero .topo"); if (!svg) return;
-  const N = 10, cx = 384, cy = 46, paths = [];
-  for (let i = 0; i < N; i++) { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); if (i % 3 === 0) p.setAttribute("class", "idx"); svg.appendChild(p); paths.push(p); }
-  const draw = t => {
-    for (let i = 0; i < N; i++) {
-      const R = 12 + i * 26; let d = "";
-      for (let k = 0; k < 72; k++) {
-        const a = k / 72 * Math.PI * 2, r = R * (1 + .17 * Math.sin(2 * a + t * .35 + i * .45) + .1 * Math.sin(3 * a - t * .27 + i * .8) + .05 * Math.sin(5 * a + t * .5 + i));
-        d += (k ? "L" : "M") + (cx + r * Math.cos(a) * 1.25).toFixed(1) + " " + (cy + r * Math.sin(a)).toFixed(1);
-      }
-      paths[i].setAttribute("d", d + "Z");
-    }
-  };
-  draw((performance.now() - topoT0) / 1000);
-  if (RM) return;
-  let f = 0;
-  requestAnimationFrame(function loop(now) { if (!svg.isConnected) return; if (++f % 2 === 0) draw((now - topoT0) / 1000); requestAnimationFrame(loop); });
+  contourMap(svg, { w: 480, h: 170, seed: 7, f: .0085, amp: .5, cx: 384, cy: 46, sx: 1.25, sy: 1, R: 215, levels: contourLevels(.12, .118, 11), t0: topoT0 });
 }
+
 /* ------------------------------- agenda ------------------------------ */
 /* Core sample: each session is a layer of rock; the red bit marks how far the day has drilled. */
 const agList = (day, pos) => { const l = AGENDA[day]; return `<div class="veil"></div><div class="bit" hidden></div>` + l.map((s, i) => agRow(s, pos, i, l.length)).join(""); };
@@ -880,12 +914,11 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeOverlay
   try { seen = sessionStorage.getItem("pqrt26.splash"); sessionStorage.setItem("pqrt26.splash", "1"); } catch (e) {}
   if (seen) { el.remove(); return; }
   const s = sponsor("splash");
-  el.insertAdjacentHTML("afterbegin", `<img class="lg" src="assets/brand/roundtable-stacked.png" alt="Pit &amp; Quarry Roundtable &amp; Conference">${s ? `<div class="sp" data-slot="splash"><span>App made possible by</span><img src="${s.logo}" alt="${esc(s.name)}"></div>` : ""}`);
-  /* rock-split opening: dust flies from points along the crack as the two slabs part */
-  const crack = [[52, 0], [46, 12], [55, 24], [44, 38], [53, 50], [45, 63], [56, 76], [47, 88], [51, 100]], rnd = Math.random;
-  $(".dust", el).innerHTML = Array.from({ length: 34 }, () => { const c = crack[Math.floor(rnd() * (crack.length - 1))], dir = rnd() < .5 ? -1 : 1; return `<i style="left:${c[0]}%;top:${(c[1] + rnd() * 12).toFixed(1)}%;--dx:${Math.round(dir * (30 + rnd() * 150))}px;--dy:${Math.round(-40 + rnd() * 130)}px;--s:${(4 + rnd() * 9).toFixed(1)}px;animation-delay:${(.4 + rnd() * .16).toFixed(2)}s"></i>`; }).join("");
-  void el.offsetWidth; el.classList.add("go");
-  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 450); }, s ? 2100 : 1500);
+  el.insertAdjacentHTML("beforeend", `<img class="lg" src="assets/brand/roundtable-stacked.png" alt="Pit &amp; Quarry Roundtable &amp; Conference"><i class="rl"></i>${s ? `<div class="sp" data-slot="splash"><span>App made possible by</span><img src="${s.logo}" alt="${esc(s.name)}"></div>` : ""}`);
+  /* opening: pit-map contours spread out from behind the logo, then keep shifting slowly */
+  contourMap($(".topo", el), { w: 282, h: 500, seed: 7, f: .0085, amp: .5, cx: 141, cy: 236, sx: 1, sy: 1.22, R: 205, levels: contourLevels(.2, .118, 11) })
+    .forEach((p, k) => { p.style.transformOrigin = "141px 236px"; p.style.animationDelay = 60 + k * 55 + "ms"; });
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 450); }, s ? 2300 : 1900);
 })();
 /* Install screen: a phone opening the app in a browser is shown how to add it to the home
    screen (needed for notifications on iPhone). Skipping takes two taps and lasts one session.
