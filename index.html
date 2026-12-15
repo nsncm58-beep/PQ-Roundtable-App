@@ -535,6 +535,16 @@ textarea:focus{border-color:var(--ink);background:#fff}
 .bsheet h3{font-size:19px;font-weight:700}
 .bsheet p{margin:6px auto 16px;font-size:14.5px;max-width:320px}
 .bsheet .any{display:block;margin:6px auto 0;padding:9px 12px;font-size:14px;color:#777}
+/* ---------- portrait only: a phone turned sideways gets a "turn it upright" screen ----------
+   Installed Android apps are held in portrait by manifest.json. iPhones ignore that, so this covers them.
+   The width and height limits keep it from appearing when an on-screen keyboard shortens the screen. */
+#rotate{display:none}
+@media (orientation:landscape) and (max-height:500px) and (min-width:500px) and (pointer:coarse){
+  #rotate{display:flex;position:fixed;inset:0;z-index:95;background:#fff;border-left:22px solid var(--red);flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px}
+  #rotate svg{width:64px;height:64px;color:var(--red);margin-bottom:6px}
+  #rotate b{font-family:var(--disp);font-size:18px;text-transform:uppercase}
+  #rotate span{font-size:15px;color:#45413b}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -543,6 +553,7 @@ textarea:focus{border-color:var(--ink);background:#fff}
 <div id="overlay" hidden></div>
 <div id="toast" role="status"></div>
 <div id="annbar" data-act="openalerts" role="alert"></div>
+<div id="rotate"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="10" width="26" height="44" rx="5"/><path d="M32 46h6"/><path d="M6 40a18 18 0 0 1 6-22"/><path d="m12 9 .500 9.500-9.500.5"/></svg><b>Turn your phone upright</b><span>The Roundtable app is built to be used in portrait.</span></div>
 <div id="notif" class="bsheet" hidden></div>
 <div id="install" hidden></div>
 <div id="splash"><svg class="topo" viewBox="0 0 282 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
