@@ -165,10 +165,6 @@ h1,h2,h3,p{margin:0}
 .tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11.5px;font-weight:600;text-align:center;line-height:1.15;min-height:78px}
 .tile svg{width:25px;height:25px;color:var(--red)}
 .tile:active{background:var(--soft)}
-.logo-row{display:flex;gap:8px;overflow-x:auto;margin:0 -14px;padding:0 14px 4px;scrollbar-width:none}
-.logo-row::-webkit-scrollbar{display:none}
-.logo-row a{flex:none;width:118px;height:66px;background:#fff;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;padding:9px}
-.logo-row img{max-height:46px;max-width:98px;object-fit:contain}
 details.letter summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:700}
 details.letter summary::-webkit-details-marker{display:none}
 details.letter summary svg{width:18px;height:18px;transition:transform .2s}
@@ -193,10 +189,6 @@ details.letter[open] summary svg{transform:rotate(90deg)}
 .ag-m .loc svg{width:13px;height:13px;color:var(--red)}
 .ag-sp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .ag-sp img{height:26px;max-width:110px;width:auto;object-fit:contain}
-.star{flex:none;width:36px;height:36px;display:grid;place-items:center;color:#c9c3b8;margin:-4px -4px 0 0}
-.star svg{width:21px;height:21px}
-.star.on{color:var(--red)}
-.star.on svg{fill:currentColor}
 
 /* ---------- detail ---------- */
 .d-time{font-family:var(--euro);font-weight:700;font-size:14px;color:var(--red);letter-spacing:.03em}
@@ -282,9 +274,6 @@ textarea:focus{border-color:var(--ink);background:#fff}
 .zoom svg{width:19px;height:19px}
 
 /* ---------- photos ---------- */
-.pgal{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-.pgal button{aspect-ratio:1;overflow:hidden;border-radius:6px;background:#ddd}
-.pgal img{width:100%;height:100%;object-fit:cover}
 .empty{text-align:center;padding:34px 20px;color:var(--muted);font-size:15px}
 .empty svg{width:40px;height:40px;margin:0 auto 10px;display:block;color:#bdb6aa}
 .demo-note{background:#fff7e0;border:1px solid #ecd9a0;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.35;color:#5b4a14;margin-bottom:14px}
@@ -368,20 +357,12 @@ textarea:focus{border-color:var(--ink);background:#fff}
 @keyframes ruleIn{from{transform:scaleX(0);opacity:0}}
 @keyframes logoIn{from{opacity:0;transform:scale(.9)}}
 
-/* ---------- quarry contour header, stats and logo shine (Home) ---------- */
+/* ---------- quarry contour header and logo shine (Home) ---------- */
 .hero{position:relative;overflow:hidden}
 .hero .topo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hero .topo path{fill:none;stroke:#fff;stroke-width:.9;opacity:.17;stroke-linejoin:round;stroke-linecap:round}
 .hero .topo path.idx{stroke-width:1.6;opacity:.3}
 .hero>:not(.topo){position:relative}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.st{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;height:76px;overflow:hidden;padding:11px 2px 0;text-align:center;box-shadow:0 1px 2px rgba(40,30,14,.04),0 8px 18px -12px rgba(40,30,14,.18);transition:transform .16s ease}
-.st:active{transform:scale(.96)}
-.st b{display:block;font-family:var(--disp);font-size:19px;line-height:1.1;position:relative;z-index:1}
-.st span{display:block;font-size:10px;font-weight:700;color:#57534c;text-transform:uppercase;letter-spacing:.04em;position:relative;z-index:1;margin-top:4px}
-.st::after{content:"";position:absolute;left:50%;bottom:0;width:88px;height:46px;margin-left:-44px;background:rgba(209,34,41,.14);clip-path:polygon(0 100%,36% 10%,50% 0,64% 10%,100% 100%);transform-origin:50% 100%;transform:scaleY(0);transition:transform 1.3s cubic-bezier(.2,.8,.2,1)}
-.stats.go .st::after{transform:scaleY(var(--h))}
-.stats.still .st::after{transition:none}
 .sp-card[data-slot]::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-80px;width:60px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.9),transparent);transform:skewX(-18deg);animation:sheen 4.2s ease-in-out infinite;pointer-events:none}
 @keyframes sheen{0%,55%{left:-80px}100%{left:calc(100% + 80px)}}
 

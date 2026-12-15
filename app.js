@@ -53,6 +53,9 @@ try { S = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { S = {}; }
 S.data = S.data || {};
 let saveT;
 const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }, 150); };
+const saveNow = () => { clearTimeout(saveT); try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
+window.addEventListener("pagehide", saveNow);
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
 const ud = () => (S.data[S.user || "guest"] = S.data[S.user || "guest"] || { notes: {}, met: {}, star: {} });
 const getNote = k => ud().notes[k] || "";
 const UI = { day: null, seg: "attendees", q: "", ptype: "all", aud: null, topic: 0, rot: 0, zoom: 1, draft: "", confirm: false };
@@ -253,6 +256,7 @@ function contourMap(svg, o) {
   const S = 5, gw = Math.ceil(o.w / S) + 3, gh = Math.ceil(o.h / S) + 3, F = new Float32Array(gw * gh), n1 = smoothNoise(o.seed), n2 = smoothNoise(o.seed + 3);
   const paths = o.levels.map((L, i) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); if (i % 3 === 1) p.setAttribute("class", "idx"); svg.appendChild(p); return p; });
   const draw = t => {
+    t *= o.speed || 1;
     for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
       const x = (i - 1) * S, y = (j - 1) * S;
       F[j * gw + i] = (.64 * n1(x * o.f + t * .03, y * o.f - t * .016) + .36 * n2(x * o.f * 2.05 - t * .04, y * o.f * 2.05 + t * .024) - .5) * o.amp + Math.hypot((x - o.cx) / o.sx, (y - o.cy) / o.sy) / o.R;
@@ -286,7 +290,7 @@ function contourMap(svg, o) {
 const topoT0 = performance.now();
 function startTopo() {
   const svg = $(".hero .topo"); if (!svg) return;
-  contourMap(svg, { w: 480, h: 170, seed: 7, f: .0085, amp: .5, cx: 384, cy: 46, sx: 1.25, sy: 1, R: 215, levels: contourLevels(.12, .118, 11), t0: topoT0 });
+  contourMap(svg, { w: 480, h: 170, seed: 7, f: .0085, amp: .5, cx: 384, cy: 46, sx: 1.25, sy: 1, R: 215, levels: contourLevels(.12, .118, 11), t0: topoT0, speed: 1.6 });   /* speed: how fast the header's lines drift (1 = the opening's pace) */
 }
 
 /* ------------------------------- agenda ------------------------------ */
@@ -523,7 +527,13 @@ function notesCsv() {
   collectNotes().forEach(g => g.items.forEach(i => rows.push([g.title, i.label, i.sub, i.text])));
   return "\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n") + "\r\n";
 }
-const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+async function download(name, text, type) {
+  if (matchMedia("(pointer: coarse)").matches) {
+    try { const f = new File([text], name, { type }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 function viewNotes() {
   const groups = collectNotes().filter(g => g.title !== "General notes"), n = noteCount();
   return `${top("My notes", true, "notes")}<div class="wrap">
@@ -700,14 +710,14 @@ function pushSheet() {
   el.innerHTML = `<div><span class="ic">${ic("bell")}</span><h3>Turn on notifications</h3><p class="muted">Get schedule changes and reminders from P&amp;Q staff, even when the app is closed.</p><button class="btn block" data-act="pushon">${ic("bell")}Turn on notifications</button><button class="any" data-act="notiflater">Not now</button></div>`;
   el.hidden = false;
 }
-const PUSH_WHY = { ios: "On an iPhone, add the app to your Home Screen first.", unsupported: "This browser cannot show notifications.", denied: "Notifications are blocked for this app in your settings.", default: "Notifications were not turned on.", error: "Notifications could not be turned on. Try again." };
+const PUSH_WHY = { ios: "On an iPhone or iPad, add the app to your Home Screen first.", unsupported: "This browser cannot show notifications.", denied: "Notifications are blocked for this app in your settings.", default: "Notifications were not turned on.", error: "Notifications could not be turned on. Try again." };
 
 function viewAlerts() {
   const d = ud(), seen = d.annSeen || 0, st = PUSH.status(); d.annSeen = Date.now(); save();
   const pc = (cls, title, text, extra) => `<div class="pcard${cls}">${ic("bell")}<div><b>${title}</b><span>${text}</span>${extra || ""}</div></div>`;
   let push;
   if (st.on) push = pc(" on", "Notifications are on", "This device gets announcements from P&amp;Q staff, even when the app is closed.", `<button data-act="pushoff">Turn off</button>`);
-  else if (st.iosNeedsInstall) push = pc("", "Get announcements on your iPhone", "Tap the Share button in Safari, choose Add to Home Screen, then open the app from your Home Screen and come back to this page.");
+  else if (st.iosNeedsInstall) push = pc("", "Get announcements on your iPhone or iPad", "In Safari, open the menu and tap Share, choose Add to Home Screen, then open the app from your Home Screen and come back to this page.");
   else if (!st.supported) push = pc("", "Notifications are not available", "This browser cannot show notifications. Announcements still appear here in the app.");
   else if (st.permission === "denied") push = pc("", "Notifications are blocked", "Allow notifications for this app in your phone or browser settings, then come back to this page.");
   else push = pc("", "Do not miss an announcement", "Get schedule changes and reminders from P&amp;Q staff, even when the app is closed.") + `<button class="btn block" data-act="pushon" style="margin-top:10px">${ic("bell")}Turn on notifications</button>`;
@@ -968,6 +978,8 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js?v=" + APP_VERSION, { scope: "./" }).catch(() => {});
   navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.go && S.user) go(e.data.go); });
 }
+window.addEventListener("resize", () => placeCore());
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeCore());
 netReady = netInit().catch(() => {});
 render("tab");
 booted = true;
