@@ -1088,7 +1088,8 @@ document.addEventListener("click", e => { if (e.isTrusted && e.target.closest &&
 })();
 if (!location.hash) history.replaceState(null, "", "#/home");
 stack.push(location.hash);
-/* Hold the screen in portrait where the phone allows it (installed Android app). Elsewhere this is ignored. */
+/* Hold the screen in portrait where the phone allows it (the installed Android app, together with
+   "orientation" in manifest.json). iPhones ignore both and are left free to rotate, at Nate's request. */
 try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(() => {}); } catch (e) {}
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js?v=" + APP_VERSION, { scope: "./" }).catch(() => {});
