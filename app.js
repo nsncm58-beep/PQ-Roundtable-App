@@ -1030,10 +1030,14 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeOverlay
     .forEach((p, k) => { p.style.transformOrigin = "141px 236px"; p.style.animationDelay = 60 + k * 55 + "ms"; });
   setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 450); }, s ? 2300 : 1900);
 })();
-/* Haptics: a light tick when a button, tab or link is tapped. Android phones use the vibration motor.
-   iPhones do not let web apps vibrate, so this uses an unofficial trick: toggling a hidden switch
-   control makes iOS 18 and later play its own tick. Apple could stop that working in any update;
-   nothing else depends on it. */
+/* Haptics: a light tick when a button, tab or link is tapped.
+   Android: the vibration motor (navigator.vibrate).
+   iPhone: web apps cannot vibrate. Until iOS 26.4 a script could toggle a hidden switch control to make
+   the phone tick; Apple closed that in iOS 26.5, and now only a real finger tap on a real switch does it.
+   So iosHaptics() below slides an invisible switch under the finger as it comes down on a button or link.
+   If the tap lands on the switch, iOS plays its tick and the tap is passed on to what was underneath.
+   If it does not, the tap simply works as normal with no tick. Turn it off with IOS_HAPTICS in config.js,
+   or add ?haptics=0 to the address to rule it out when troubleshooting. */
 function haptic() {
   try {
     if (navigator.vibrate) { navigator.vibrate(10); return; }
@@ -1043,6 +1047,34 @@ function haptic() {
   } catch (e) {}
 }
 document.addEventListener("click", e => { if (e.isTrusted && e.target.closest && e.target.closest("a,button,summary,select,[data-act]")) haptic(); }, true);
+(function iosHaptics() {
+  const test = /[?&]haptics=test/.test(location.search);   /* lets the hand-off be checked on a computer */
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!test && (!IOS_HAPTICS || !ios || navigator.vibrate || !("switch" in HTMLInputElement.prototype) || /[?&]haptics=0/.test(location.search))) return;
+  const sw = document.createElement("input");
+  sw.type = "checkbox"; sw.id = "hsw"; sw.tabIndex = -1; sw.setAttribute("switch", ""); sw.setAttribute("aria-hidden", "true");
+  document.body.appendChild(sw);
+  let orig = null, x = 0, y = 0, offT;
+  const park = () => { sw.style.left = sw.style.top = "-300px"; orig = null; };
+  park();
+  document.addEventListener("touchstart", e => {
+    const t = e.target;
+    if (t === sw || !t.closest) return;
+    if (e.touches.length !== 1 || !t.closest("a,button,summary,[data-act]") || t.closest("select,input,textarea,label")) return park();
+    clearTimeout(offT); orig = t; x = e.touches[0].clientX; y = e.touches[0].clientY;
+    sw.style.left = x - sw.offsetWidth / 2 + "px"; sw.style.top = y - sw.offsetHeight / 2 + "px";
+  }, { passive: true, capture: true });
+  document.addEventListener("touchmove", e => { if (orig && e.touches[0] && (Math.abs(e.touches[0].clientX - x) > 8 || Math.abs(e.touches[0].clientY - y) > 8)) park(); }, { passive: true, capture: true });
+  document.addEventListener("touchend", () => { clearTimeout(offT); offT = setTimeout(park, 700); }, { passive: true, capture: true });
+  document.addEventListener("touchcancel", park, { passive: true, capture: true });
+  sw.addEventListener("click", e => {
+    e.stopPropagation();
+    const t = orig, px = x, py = y; clearTimeout(offT); park();
+    let el = t && t.isConnected ? t : document.elementFromPoint(px, py);
+    while (el && typeof el.click !== "function") el = el.parentElement;   /* icons inside a button are not clickable themselves */
+    if (el && el !== sw) el.click();
+  });
+})();
 
 /* Install screen: a phone opening the app in a browser is shown how to add it to the home
    screen (needed for notifications on iPhone). Skipping takes two taps and lasts one session.

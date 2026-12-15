@@ -1,5 +1,5 @@
 /* Pit & Quarry Roundtable app: settings shared by the page and the service worker. */
-const APP_VERSION = "2026.12.15.12";
+const APP_VERSION = "2026.12.15.13";
 
 /* Firebase (shared announcements and push): web app "P&Q Roundtable" in the NCM Summit
    project lpgsummittest-3ea64, with its own database instance pq-roundtable-2026.
@@ -22,6 +22,8 @@ const FIREBASE = {
    mid-event (see the Preview clock). Set it to false for a real event; the app then follows the
    real date and switches to the after-event screen a week after the last day. */
 const DEMO_PAST_EVENT = true;
+/* iPhone tap haptics (see haptic() in app.js). Unofficial: set to false if it ever misbehaves. */
+const IOS_HAPTICS = true;
 const PUSH_TITLE = "P&Q Roundtable";
 
 /* P&Q staff enter a code once per device before sending an announcement.
