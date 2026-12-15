@@ -469,11 +469,11 @@ const STAFF = [
 ];
 
 /* ------------------------------------------------------------------
-   TERMS AND CONDITIONS (draft, adapted from the NCM Summit apps' terms;
-   needs North Coast Media's review before the app is used at an event).
-   Set TERMS_DRAFT to false once approved to hide the draft notice.
+   TERMS AND CONDITIONS (adapted from the NCM Summit apps' terms; approved
+   by Nate on Dec. 15, 2026). Set TERMS_DRAFT to true to show a
+   "draft for review" notice while new wording is being checked.
    ------------------------------------------------------------------ */
-const TERMS_DRAFT = true;
+const TERMS_DRAFT = false;
 const TERMS = [
   [
     "Acceptance of terms",

@@ -554,7 +554,7 @@ function viewClock() {
    Firebase config, or on a local preview, the app runs in demo mode and announcements
    stay on this device. */
 const WANT_LIVE = !!(FIREBASE.config && FIREBASE.config.apiKey) && (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]live=1/.test(location.search));
-let db = null, booted = false;
+let db = null, booted = false, netReady = Promise.resolve();
 const ANN = { list: [], ready: false }, DEMO_ANN = "pqrt26.demo.ann";
 const demoAnn = () => { try { return JSON.parse(localStorage.getItem(DEMO_ANN)) || []; } catch (e) { return []; } };
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
@@ -643,7 +643,8 @@ const PUSH = {
     try {
       const perm = await Notification.requestPermission();
       if (perm !== "granted") return { ok: false, reason: perm };
-      if (!s.live) { localStorage.setItem(this.key, JSON.stringify({ demo: true })); return { ok: true }; }
+      await netReady;
+      if (!(db && FIREBASE.vapidKey)) { localStorage.setItem(this.key, JSON.stringify({ demo: true })); return { ok: true }; }
       const token = await this.token(); if (!token) return { ok: false, reason: "error" };
       await this.store(token); return { ok: true };
     } catch (e) { return { ok: false, reason: "error" }; }
@@ -661,6 +662,24 @@ const PUSH = {
     try { const token = await this.token(); if (token && (token !== p.token || p.userKey !== (S.user || "guest"))) await this.store(token); } catch (e) {}
   }
 };
+/* Ask for notifications right away. Signing in asks directly (the tap counts as the go-ahead the
+   phone requires). Opening the app already signed in shows a sheet with one button, because a
+   phone will not show its permission box without a tap. "Not now" holds for the session. */
+function pushCanAsk() { const s = PUSH.status(); return !!S.user && s.supported && !s.iosNeedsInstall && s.permission === "default" && !s.on; }
+async function pushAskNow() {
+  if (!pushCanAsk()) return;
+  const r = await PUSH.enable();
+  if (r.ok) toast("Notifications are on");
+  if (["home", "alerts"].includes(parse().name)) render();
+}
+function pushSheet() {
+  const el = $("#notif"), gate = $("#install");
+  let later = false; try { later = sessionStorage.getItem("pqrt26.notif") === "1"; } catch (e) {}
+  if (!el || later || (gate && !gate.hidden)) return;
+  if (!pushCanAsk()) { const s = PUSH.status(); if (S.user && s.supported && !s.iosNeedsInstall && s.permission === "granted" && !s.on) PUSH.enable().then(() => { if (booted && ["home", "alerts"].includes(parse().name)) render(); }); return; }
+  el.innerHTML = `<div><span class="ic">${ic("bell")}</span><h3>Turn on notifications</h3><p class="muted">Get schedule changes and reminders from P&amp;Q staff, even when the app is closed.</p><button class="btn block" data-act="pushon">${ic("bell")}Turn on notifications</button><button class="any" data-act="notiflater">Not now</button></div>`;
+  el.hidden = false;
+}
 const PUSH_WHY = { ios: "On an iPhone, add the app to your Home Screen first.", unsupported: "This browser cannot show notifications.", denied: "Notifications are blocked for this app in your settings.", default: "Notifications were not turned on.", error: "Notifications could not be turned on. Try again." };
 
 function viewAlerts() {
@@ -803,8 +822,8 @@ document.addEventListener("click", async e => {
   const act = el.dataset.act, v = el.dataset.v, id = el.dataset.id;
   switch (act) {
     case "back": { const r = parse(); if (stack.length > 1) history.back(); else go("#/" + (TABOF[r.name] || "home")); break; }
-    case "signin": { const pid = $("#si-sel").value; if (!person(pid)) break; S.user = pid; save(); go("#/home"); toast("Welcome, " + person(pid).name.split(" ")[0]); break; }
-    case "guest": S.user = "guest"; save(); go("#/home"); break;
+    case "signin": { const pid = $("#si-sel").value; if (!person(pid)) break; S.user = pid; save(); pushAskNow(); go("#/home"); toast("Welcome, " + person(pid).name.split(" ")[0]); break; }
+    case "guest": S.user = "guest"; save(); pushAskNow(); go("#/home"); break;
     case "signout": S.user = null; save(); UI.aud = null; go("#/home"); break;
     case "day": { UI.day = v; setSeg(el); const l = $("#ag-list"); l.innerHTML = agList(v, nowPos()); animate(l, "soft"); placeCore(true); break; }
     case "seat": {
@@ -841,9 +860,10 @@ document.addEventListener("click", async e => {
     case "dlcsv": if (!noteCount()) { toast("No notes yet"); break; } download("PQ-Roundtable-2026-notes.csv", notesCsv(), "text/csv;charset=utf-8"); break;
     case "inskip": $("#install .sheet").hidden = false; break;
     case "inback": if (e.target === el || el.tagName === "BUTTON") $("#install .sheet").hidden = true; break;
-    case "inanyway": try { sessionStorage.setItem("pqrt26.a2hs", "1"); } catch (err) {} $("#install").remove(); break;
+    case "inanyway": try { sessionStorage.setItem("pqrt26.a2hs", "1"); } catch (err) {} $("#install").remove(); setTimeout(pushSheet, 500); break;
     case "openalerts": $("#annbar").classList.remove("show"); go("#/alerts"); break;
-    case "pushon": { el.disabled = true; const r = await PUSH.enable(); toast(r.ok ? "Notifications are on" : PUSH_WHY[r.reason] || PUSH_WHY.error); render(); break; }
+    case "notiflater": try { sessionStorage.setItem("pqrt26.notif", "1"); } catch (err) {} $("#notif").hidden = true; break;
+    case "pushon": { el.disabled = true; $("#notif").hidden = true; const r = await PUSH.enable(); toast(r.ok ? "Notifications are on" : PUSH_WHY[r.reason] || PUSH_WHY.error); render(); break; }
     case "pushoff": await PUSH.disable(); toast("Notifications are off"); render(); break;
     case "unlock": { let h = ""; try { h = await sha256($("#st-code").value.trim().toUpperCase()); } catch (err) {} if (h === STAFF_CODE_HASH) { try { localStorage.setItem("pqrt26.staff", h); } catch (err) {} render("soft"); } else toast("That code is not right"); break; }
     case "anreview": { const t = ($("#an-text").value || "").trim(); if (!t) { toast("Write a message first"); break; } UI.draft = t; UI.confirm = true; render("soft"); break; }
@@ -885,23 +905,41 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeOverlay
    screen (needed for notifications on iPhone). Skipping takes two taps and lasts one session.
    Desktop, iPad and the installed app never see it. */
 (function installGate() {
-  const ua = navigator.userAgent, ios = /iPhone|iPod/.test(ua), android = /Android/i.test(ua);
+  /* Steps and drawings follow the Summit apps' printed install cards, including the newer Safari
+     layout where Share sits behind the three lines (or three dots) in the address bar.
+     Add ?install=ios or ?install=android to the address to preview either version anywhere. */
+  const ua = navigator.userAgent, force = (location.search.match(/[?&]install=(ios|android)/) || [])[1];
+  const ios = force ? force === "ios" : /iPhone|iPod/.test(ua), android = force ? force === "android" : /Android/i.test(ua);
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   let skipped = false; try { skipped = sessionStorage.getItem("pqrt26.a2hs") === "1"; } catch (e) {}
-  if (standalone || skipped || !(ios || android)) return;
+  if (!force && (standalone || skipped || !(ios || android))) return;
+  const g = (d, w) => `<svg viewBox="0 0 24 24" width="${w || 18}" height="${w || 18}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const I = {
+    share: '<path d="M12 15.5V3M7.5 7.2 12 2.8l4.5 4.4"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.500 21h11a1.5 1.5 0 0 0 1.500-1.500v-8A1.5 1.5 0 0 0 17.5 10H16"/>',
+    lines: '<path d="M5 7h14M5 12h14M5 17h8.5"/>', back: '<path d="M15 4 7 12l8 8"/>', reload: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4h-4"/>',
+    tabs: '<rect x="8" y="3.5" width="12.5" height="12.5" rx="2.5"/><path d="M16 16v2a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18v-7.5A2.5 2.5 0 0 1 6 8h2"/>',
+    book: '<path d="M12 6.5C10 5 7 4.5 3 5v13.5c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500V20"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+    plusbox: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    home: '<path d="M4 11 12 4l8 7v8.5a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z"/>', phoneadd: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 9v6M9 12h6"/>'
+  };
+  const host = /github\.io$/.test(location.hostname) ? location.hostname : "nsncm58-beep.github.io";
+  const st = (n, cap, dr) => `<li><div class="cap"><span class="n">${n}</span><div>${cap}</div></div>${dr}</li>`;
+  const steps = ios ? `<b>On iPhone: open this page in Safari</b><ol>
+      ${st(1, `Tap the <b>three lines</b> in the address bar at the bottom of Safari. On some iPhones it is <b>&bull;&bull;&bull;</b>.`, `<div class="dr bar"><span class="c dim">${g(I.back)}</span><span class="pill"><i class="hot">${g(I.lines, 17)}</i><em>${host}</em>${g(I.reload, 15)}</span><span class="c">${g(I.tabs)}</span></div>`)}
+      ${st(2, `Tap <b>Share</b> in the menu that opens.`, `<div class="dr"><div class="mn"><div class="hot"><span>Share</span>${g(I.share)}</div><div><span>Add Bookmark</span>${g(I.book)}</div><div><span>New Tab</span>${g(I.plus)}</div></div></div>`)}
+      ${st(3, `Scroll down and tap <b>Add to Home Screen</b>. Don't see it? Tap <b>View More</b>.`, `<div class="dr"><div class="mn wide"><div><span>Find on Page</span>${g(I.search)}</div><div class="hot"><span>Add to Home Screen</span>${g(I.plusbox)}</div></div></div>`)}
+      ${st(4, `Tap <b>Add</b> at the top right and leave <b>Open as Web App</b> on. Then open the app from your home screen.`, `<div class="dr"><div class="hd"><span class="c">${g(I.x, 15)}</span><b>Add to Home Screen</b><span class="add hot">Add</span></div></div>`)}</ol>
+      <p class="alt">No three lines or dots? Tap the square with the up arrow ${g(I.share, 15)} in Safari's bottom bar, then follow steps 3 and 4.</p>`
+    : `<b>On Android: Chrome or Samsung Internet</b><ol>
+      ${st(1, `<b>Chrome:</b> tap the <b>three dots</b> at the top right. <b>Samsung Internet:</b> tap the <b>three lines</b> at the bottom right.`, `<div class="dr bar"><span class="c">${g(I.home)}</span><span class="pill" style="padding-left:12px"><em>${host}</em></span><span class="c hot"><span class="keb"><i></i><i></i><i></i></span></span></div>`)}
+      ${st(2, `Tap <b>Add to Home screen</b>. It may say <b>Install app</b> or <b>Add page to</b>.`, `<div class="dr"><div class="mn wide left"><div>${g(I.search)}<span>Find in page</span></div><div class="hot">${g(I.phoneadd)}<span>Add to Home screen</span></div></div></div>`)}
+      ${st(3, `Tap <b>Install</b> or <b>Add</b>, then open the app from your home screen.`, `<div class="dr"><div class="dlg"><b>Install app</b><div><span>Cancel</span><span class="hot">Install</span></div></div></div>`)}</ol>`;
   const el = $("#install"); el.hidden = false;
   el.innerHTML = `<div class="in-top"></div><div class="in-body">
     <img class="lg" src="assets/brand/roundtable-stacked.png" alt="Pit &amp; Quarry Roundtable &amp; Conference">
-    <h2>Install the Roundtable app</h2>
-    <p>Add it to your home screen for one-tap access and announcements from P&amp;Q staff during the event.</p>
-    <div class="steps">${ios ? `<b>On iPhone (use Safari)</b><ol>
-        <li>Tap <b>Share</b> <span class="shr"><svg viewBox="0 0 24 28" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v14M7 6l5-5 5 5M5 12H4v14h16V12h-1"/></svg></span> at the bottom of Safari<small>See a &#8943; button instead? Tap it first, then Share.</small></li>
-        <li>Scroll down and tap <b>Add to Home Screen</b></li>
-        <li>Tap <b>Add</b>, then open the app from your home screen</li></ol>`
-      : `<b>On Android (use Chrome)</b><ol>
-        <li>Tap the <b>&#8942;</b> menu in the top right</li>
-        <li>Tap <b>Add to Home screen</b> (or <b>Install app</b>)</li>
-        <li>Confirm, then open the app from your home screen</li></ol>`}</div>
+    <h2>Put the Roundtable app on your phone</h2>
+    <p>It takes about a minute, and it is how you get announcements from P&amp;Q staff during the event. Your screen may look a little different, but the button names are the same.</p>
+    <div class="steps">${steps}</div>
     <button class="skip" data-act="inskip">Can't install? Use the browser</button></div>
     <div class="sheet" data-act="inback" hidden><div><h3>Use the browser instead?</h3><p class="muted">You may miss announcements unless the app is on your home screen.</p><button class="btn block" data-act="inback">Go back and install</button><button class="any" data-act="inanyway">Use the browser anyway</button></div></div>`;
 })();
@@ -911,7 +949,8 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js?v=" + APP_VERSION, { scope: "./" }).catch(() => {});
   navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.go && S.user) go(e.data.go); });
 }
-netInit();
+netReady = netInit().catch(() => {});
 render("tab");
 booted = true;
+setTimeout(pushSheet, $("#splash") ? 2700 : 700);
 })();

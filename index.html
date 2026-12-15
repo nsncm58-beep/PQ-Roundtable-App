@@ -64,7 +64,7 @@ h1,h2,h3,p{margin:0}
 .red{color:var(--red)}
 
 /* ---------- tab bar ---------- */
-#tabs{--i:0;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:calc(100% - 28px);max-width:452px;height:var(--tabh);z-index:30;display:flex;padding:6px;border-radius:24px;background:rgba(17,16,15,.9);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 14px 30px -8px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,255,255,.07)}
+#tabs{--i:0;position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,calc(env(safe-area-inset-bottom) - 14px));width:calc(100% - 28px);max-width:452px;height:var(--tabh);z-index:30;display:flex;padding:6px;border-radius:24px;background:rgba(17,16,15,.9);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 14px 30px -8px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,255,255,.07)}
 #tabs .tab-ind{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 4);border-radius:18px;background:var(--red);transform:translateX(calc(var(--i) * 100%));transition:transform .42s cubic-bezier(.3,1.25,.45,1)}
 #tabs a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#a9a399;font-size:10.5px;font-weight:600;letter-spacing:.02em;border-radius:18px;transition:color .25s ease}
 #tabs svg{width:22px;height:22px;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
@@ -488,22 +488,55 @@ textarea:focus{border-color:var(--ink);background:#fff}
 #install{position:fixed;inset:0;z-index:78;background:#fff;display:flex;flex-direction:column;overflow-y:auto}
 #install .in-top{flex:none;background:var(--red);height:calc(env(safe-area-inset-top) + 40px);border-bottom:7px solid #000}
 #install .in-body{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:480px;margin:0 auto;padding:clamp(14px,3vh,28px) 22px calc(env(safe-area-inset-bottom) + 10px)}
-#install .lg{height:min(24vh,200px);width:auto}
-#install h2{font-family:var(--disp);font-size:19px;line-height:1.15;text-transform:uppercase;margin-top:clamp(10px,2vh,18px)}
-#install .in-body > p{font-size:15px;color:#45413b;margin-top:6px;max-width:340px}
-#install .steps{width:100%;background:#141414;color:#fff;border-left:5px solid var(--red);border-radius:16px;padding:16px 18px;margin-top:clamp(12px,2.4vh,22px);text-align:left;font-size:15.5px;line-height:1.5}
-#install .steps > b{display:block;font-family:var(--euro);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#ff9a9e;margin-bottom:6px}
-#install ol{margin:0;padding-left:20px}
-#install li{margin:6px 0}
-#install li small{display:block;font-size:12.5px;opacity:.7}
-#install .shr{display:inline-flex;vertical-align:middle;padding:3px 6px;background:rgba(255,255,255,.18);border-radius:5px}
-#install .shr svg{width:13px;height:15px}
+#install .lg{height:min(15vh,120px);width:auto}
+#install h2{font-family:var(--disp);font-size:17px;line-height:1.15;text-transform:uppercase;margin-top:clamp(8px,1.6vh,14px);text-wrap:balance}
+#install .in-body > p{font-size:14px;line-height:1.4;color:#45413b;margin-top:6px;max-width:360px}
+#install .steps{width:100%;margin-top:clamp(10px,2vh,16px);text-align:left}
+#install .steps > b{display:block;font-family:var(--euro);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin-bottom:8px;text-align:center}
+#install ol{list-style:none;margin:0;padding:0}
+#install li{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin:0 0 8px}
+#install .cap{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.35}
+#install .cap .n{flex:none;width:24px;height:24px;margin-top:-1px;border-radius:50%;background:var(--red);color:#fff;font-family:var(--disp);font-size:11.5px;display:grid;place-items:center}
+#install .dr{margin-top:9px;background:#dcdce2;border-radius:12px;padding:9px;color:#111}
+#install .dr.bar{display:flex;gap:7px;align-items:center}
+#install .dr .c{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+#install .dr .c.dim{color:#9a9aa0}
+#install .dr .pill{flex:1;min-width:0;height:34px;border-radius:17px;background:#fff;display:flex;align-items:center;gap:7px;padding:0 10px 0 4px;font-size:12.5px;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+#install .dr .pill em{flex:1;min-width:0;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#install .dr .pill i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
+#install .hot{outline:2.5px solid var(--red);outline-offset:1px;box-shadow:0 0 0 6px rgba(209,34,41,.2)}
+#install .dr .c.hot{box-shadow:0 0 0 6px rgba(209,34,41,.2)}
+#install .keb{display:grid;gap:3px}
+#install .keb i{width:4px;height:4px;border-radius:50%;background:#111}
+#install .mn{background:#fff;border-radius:12px;overflow:hidden;max-width:220px;font-size:13.5px}
+#install .mn.wide{max-width:none}
+#install .mn > div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;color:#8a8a90}
+#install .mn.left > div{justify-content:flex-start}
+#install .mn > div + div{border-top:1px solid #ececf0}
+#install .mn > .hot{color:#111;font-weight:600;background:#fdecec;border-radius:11px;outline-offset:-2.5px;box-shadow:none}
+#install .hd{display:flex;align-items:center;gap:8px;font-size:13.5px}
+#install .hd b{flex:1;text-align:center}
+#install .hd .add{background:#0a84ff;color:#fff;font-weight:700;border-radius:99px;padding:6px 13px;font-size:13px}
+#install .dlg{background:#fff;border-radius:14px;padding:12px 14px;font-size:13.5px;max-width:230px;margin:0 auto}
+#install .dlg b{display:block;font-size:15px}
+#install .dlg div{display:flex;justify-content:flex-end;gap:14px;align-items:center;margin-top:12px;color:#1a73e8;font-weight:600}
+#install .dlg .hot{border-radius:99px;padding:5px 12px}
+#install .alt{font-size:12.5px;line-height:1.4;color:var(--muted);margin:2px 4px 0;text-align:center}
+#install .alt svg{vertical-align:-3px}
 #install .skip{margin-top:auto;padding:16px 12px 4px;font-size:12px;color:#a59f94}
 #install .sheet{position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;padding:14px}
 #install .sheet > div{width:100%;max-width:440px;margin:0 auto;background:#fff;border-radius:22px;padding:22px 20px 16px;text-align:center;animation:up .3s cubic-bezier(.2,.8,.2,1) both}
 #install .sheet h3{font-size:18px;font-weight:700}
 #install .sheet p{margin:8px auto 16px;font-size:14px}
 #install .sheet .any{display:block;margin:6px auto 0;padding:8px 12px;font-size:13.5px;color:#777}
+/* ---------- notifications prompt ---------- */
+.bsheet{position:fixed;inset:0;z-index:76;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;padding:14px;animation:fade .25s ease both}
+.bsheet > div{width:100%;max-width:440px;margin:0 auto calc(env(safe-area-inset-bottom) + 4px);background:#fff;border-radius:22px;padding:22px 20px 14px;text-align:center;animation:up .35s cubic-bezier(.2,.8,.2,1) both}
+.bsheet .ic{width:52px;height:52px;margin:0 auto 10px;border-radius:16px;background:#fbe9ea;color:var(--red);display:grid;place-items:center}
+.bsheet .ic svg{width:26px;height:26px}
+.bsheet h3{font-size:19px;font-weight:700}
+.bsheet p{margin:6px auto 16px;font-size:14.5px;max-width:320px}
+.bsheet .any{display:block;margin:6px auto 0;padding:9px 12px;font-size:14px;color:#777}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -512,6 +545,7 @@ textarea:focus{border-color:var(--ink);background:#fff}
 <div id="overlay" hidden></div>
 <div id="toast" role="status"></div>
 <div id="annbar" data-act="openalerts" role="alert"></div>
+<div id="notif" class="bsheet" hidden></div>
 <div id="install" hidden></div>
 <div id="splash"><div class="slab l stone"></div><div class="slab r stone"></div><svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline pathLength="1" points="52,0 46,12 55,24 44,38 53,50 45,63 56,76 47,88 51,100"/></svg><div class="dust"></div></div>
 <script src="config.js"></script>
