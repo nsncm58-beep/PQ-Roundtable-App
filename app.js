@@ -579,7 +579,7 @@ function annSet(list) {
   const first = !ANN.ready, known = new Set(ANN.list.map(a => a.id));
   ANN.list = list.filter(a => a && a.text).sort((a, b) => b.ts - a.ts); ANN.ready = true;
   const fresh = ANN.list.find(a => !known.has(a.id) && Date.now() - a.ts < 12e4);
-  if (!first && fresh) annBanner(fresh);
+  if (!first && fresh && S.user) annBanner(fresh);
   if (!booted) return;
   const name = parse().name, f = document.activeElement;
   if (S.user && ["home", "alerts", "announce"].includes(name) && !(f && /TEXTAREA|INPUT|SELECT/.test(f.tagName))) render(); else refreshBadges();
