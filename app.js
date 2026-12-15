@@ -39,6 +39,9 @@ const ICONS = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   down: '<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>',
   bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+  horn: '<path d="M4 10v4a1 1 0 0 0 1 1h2.500l7.500 4V5L7.500 9H5a1 1 0 0 0-1 1z"/><path d="M18.500 9.500a3.600 3.600 0 0 1 0 5M8 15v3.500a1.600 1.600 0 0 0 3.200 0V16.700"/>',
+  clip: '<rect x="5" y="4.500" width="14" height="16.500" rx="2"/><path d="M9 4.500v-1h6v1M9 10h6M9 13.800h6M9 17.500h3"/>',
+  hat: '<path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M14 6a6 6 0 0 1 6 6v3"/><path d="M4 15v-3a6 6 0 0 1 6-6"/><rect x="2" y="15" width="20" height="4" rx="1"/>',
   send: '<path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4z"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -122,8 +125,8 @@ const isAppSponsor = id => APP_SPONSOR.enabled && APP_SPONSOR.partnerId === id;
 const noteCount = () => Object.values(ud().notes).filter(t => t && t.trim()).length;
 const isStaff = () => { const m = me(); return !!m && m.type === "staff"; };
 /* Header shortcuts to announcements and notes, each with a count badge. */
-const hb = (k, href, icon, label, n) => `<a class="hb" data-k="${k}" href="${href}" aria-label="${label}">${ic(icon)}${n ? `<i>${n}</i>` : ""}</a>`;
-const headBtns = skip => (skip === "alerts" ? "" : hb("alerts", "#/alerts", "bell", "Announcements", annUnread())) + (skip === "notes" ? "" : hb("notes", "#/notes", "pencil", "My notes", noteCount()));
+const hb = (k, href, icon, label, n, cls) => `<a class="hb${cls ? " " + cls : ""}" data-k="${k}" href="${href}" aria-label="${label}">${ic(icon)}${n ? `<i>${n}</i>` : ""}</a>`;
+const headBtns = (skip, cls) => (skip === "alerts" ? "" : hb("alerts", "#/alerts", "horn", "Announcements", annUnread(), cls)) + (skip === "notes" ? "" : hb("notes", "#/notes", "clip", "My notes", noteCount(), cls));
 function refreshBadges() {
   const set = (k, n) => $$(`.hb[data-k="${k}"]`).forEach(a => { let i = $("i", a); if (n) { if (!i) { i = document.createElement("i"); a.appendChild(i); } i.textContent = n; } else if (i) i.remove(); });
   set("notes", noteCount()); set("alerts", annUnread());
@@ -204,9 +207,7 @@ function viewHome() {
     + (nn.next.length ? `<div class="sec-h"><span>Up next${nn.nextDay ? " " + nn.nextDay.short : ""}</span>${nn.live.length ? "" : '<a href="#/agenda">Full agenda</a>'}</div>${nn.next.map(s => nnCard(s, false)).join("")}` : "");
   const tiles = [["#/map", "map", "Resort map"], ["#/people/speakers", "mic", "Speakers"], ["#/video", "video", "Video interviews"], ["#/info", "info", "Event info"]];
   const sp = sponsorCard("home");
-  const qn = TOPICS.reduce((a, t) => a + t.groups.reduce((b, g) => b + g.qs.length, 0), 0);
-  const stats = [[ATTENDEES.length, "Attendees", "#/people/attendees", .95], [PARTNERS.length, "Partners", "#/people/partners", .7], [TOPICS.length, "Topics", "#/topics", .45], [qn, "Questions", "#/topics", .8]];
-  return `<div class="home-head"><img src="assets/brand/roundtable-horizontal.jpg" alt="Pit &amp; Quarry Roundtable &amp; Conference"><span class="hh-r">${headBtns()}${m ? `<a href="#/person/${m.id}" aria-label="My profile">${avatar(m)}</a>` : `<button data-act="signout" aria-label="Sign in with your name"><span class="av observer">${ic("user")}</span></button>`}</span></div>
+  return `<div class="home-head"><img src="assets/brand/roundtable-horizontal.jpg" alt="Pit &amp; Quarry Roundtable &amp; Conference"><span class="hh-r">${headBtns("", "stone")}${m ? `<a class="hb stone me" href="#/person/${m.id}" aria-label="My profile: ${esc(m.name)}">${ic("hat")}<i>${m.ini}</i></a>` : `<button class="hb stone me" data-act="signout" aria-label="Sign in with your name">${ic("hat")}</button>`}</span></div>
   <div class="hero"><svg class="topo" viewBox="0 0 480 170" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"></svg><div class="hi">Welcome${m ? ", " + esc(m.name.split(" ")[0]) : ""}</div><div class="meta">${EVENT.dates}<br>${EVENT.venue} | ${EVENT.city}</div>
     <a class="clockchip" href="#/clock">${ic("clock")}Preview clock: ${clockLabel()}</a></div>
   <div class="wrap" style="padding-top:2px">
@@ -216,8 +217,6 @@ function viewHome() {
     ${isStaff() ? `<div class="sec-h"><span>P&amp;Q staff</span></div><a class="btn dark block" href="#/announce">${ic("send")}Send an announcement</a>` : ""}
     ${PUSH.status().on ? "" : `<a class="nudge" href="#/alerts">${ic("bell")}<span>Turn on notifications for announcements</span>${ic("chev")}</a>`}
     ${sp ? `<div style="margin-top:18px">${sp}</div>` : ""}
-    <div class="sec-h"><span>By the numbers</span></div>
-    <div class="stats${statsPlayed ? " go still" : ""}" id="stats">${stats.map(s => `<a class="st" href="${s[2]}" style="--h:${s[3]}"><b data-n="${s[0]}">${statsPlayed ? s[0] : 0}</b><span>${s[1]}</span></a>`).join("")}</div>
     <div class="sec-h"><span>Quick links</span></div>
     <div class="tiles t4">${tiles.map(t => `<a class="tile" href="${t[0]}">${ic(t[1])}<span>${t[2]}</span></a>`).join("")}</div>
     <div class="foot"><img src="assets/brand/pq-logo-red.png" alt="Pit &amp; Quarry">Presented by Pit &amp; Quarry, a North Coast Media brand<br>${m ? `Signed in as ${esc(m.name)}.` : "Browsing as a guest."} <button data-act="signout" class="red" style="font-weight:600">${m ? "Switch attendee" : "Sign in"}</button><br>Proof of concept | ${EVENT.year} edition | Version ${APP_VERSION}<br><a href="#/terms" style="text-decoration:underline">Terms and conditions</a></div>
@@ -235,8 +234,7 @@ function annHome() {
   return `<a class="notice ann" href="#/alerts"><b>${ic("bell")}Announcement | ${apWhen(a.ts)}</b>${esc(a.text)}</a>`;
 }
 
-/* Home graphics: drifting quarry contour lines and count-up stats. */
-let statsPlayed = false;
+/* Home graphic: drifting quarry contour lines. */
 const topoT0 = performance.now();
 function startTopo() {
   const svg = $(".hero .topo"); if (!svg) return;
@@ -257,17 +255,6 @@ function startTopo() {
   let f = 0;
   requestAnimationFrame(function loop(now) { if (!svg.isConnected) return; if (++f % 2 === 0) draw((now - topoT0) / 1000); requestAnimationFrame(loop); });
 }
-function playStats() {
-  const box = $("#stats"); if (!box || statsPlayed) return;
-  statsPlayed = true;
-  const nums = $$("b", box), fin = () => nums.forEach(b => { b.textContent = b.dataset.n; });
-  void box.offsetWidth; box.classList.add("go");
-  if (RM) return fin();
-  const t0 = performance.now(), dur = 1300;
-  requestAnimationFrame(function tick(now) { if (!box.isConnected) return; const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); nums.forEach(b => { b.textContent = Math.round(b.dataset.n * e); }); if (k < 1) requestAnimationFrame(tick); });
-  setTimeout(fin, dur + 400);
-}
-
 /* ------------------------------- agenda ------------------------------ */
 /* Core sample: each session is a layer of rock; the red bit marks how far the day has drilled. */
 const agList = (day, pos) => { const l = AGENDA[day]; return `<div class="veil"></div><div class="bit" hidden></div>` + l.map((s, i) => agRow(s, pos, i, l.length)).join(""); };
@@ -752,7 +739,7 @@ function render(anim) {
   if (r.name === "announce") annStats();
   if (r.name === "notes" && r.arg[0] === "new") { const t = $('textarea[data-note="general:pad"]'); if (t) setTimeout(() => t.focus(), 380); }
   if (r.name === "topics") refreshCounts();
-  if (r.name === "home") { startTopo(); playStats(); }
+  if (r.name === "home") startTopo();
   if (r.name === "agenda") placeCore(anim === "tab");
   if (r.name === "map" && MAP_SPOTS[r.arg[0]]) { const img = $("#mapimg"); const go = () => centerSpot(r.arg[0]); img.complete ? setTimeout(go, 60) : img.addEventListener("load", go, { once: true }); }
   $$("textarea").forEach(grow);
