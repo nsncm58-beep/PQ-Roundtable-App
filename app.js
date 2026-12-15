@@ -1030,6 +1030,20 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeOverlay
     .forEach((p, k) => { p.style.transformOrigin = "141px 236px"; p.style.animationDelay = 60 + k * 55 + "ms"; });
   setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 450); }, s ? 2300 : 1900);
 })();
+/* Haptics: a light tick when a button, tab or link is tapped. Android phones use the vibration motor.
+   iPhones do not let web apps vibrate, so this uses an unofficial trick: toggling a hidden switch
+   control makes iOS 18 and later play its own tick. Apple could stop that working in any update;
+   nothing else depends on it. */
+function haptic() {
+  try {
+    if (navigator.vibrate) { navigator.vibrate(10); return; }
+    const l = document.createElement("label"), i = document.createElement("input");
+    l.setAttribute("aria-hidden", "true"); l.style.display = "none"; i.type = "checkbox"; i.setAttribute("switch", "");
+    l.appendChild(i); document.head.appendChild(l); l.click(); l.remove();
+  } catch (e) {}
+}
+document.addEventListener("click", e => { if (e.isTrusted && e.target.closest && e.target.closest("a,button,summary,select,[data-act]")) haptic(); }, true);
+
 /* Install screen: a phone opening the app in a browser is shown how to add it to the home
    screen (needed for notifications on iPhone). Skipping takes two taps and lasts one session.
    Desktop, iPad and the installed app never see it. */
