@@ -241,8 +241,9 @@ function viewHome() {
     + (nn.next.length ? `<div class="sec-h"><span>Up next${nn.nextDay ? " " + nn.nextDay.short : ""}</span>${nn.live.length ? "" : '<a href="#/agenda">Full agenda</a>'}</div>${nn.next.map(s => nnCard(s, false)).join("")}` : "");
   const tiles = [["#/map", "map", "Resort map"], ["#/people/speakers", "mic", "Speakers"], ["#/video", "video", "Video interviews"], ["#/info", "info", "Event info"]];
   const sp = sponsorCard("home");
-  return `<div class="home-head"><img src="assets/brand/roundtable-horizontal.jpg" alt="Pit &amp; Quarry Roundtable &amp; Conference"><span class="hh-r">${headBtns("", "stone")}${m ? `<a class="hb stone me" href="#/person/${m.id}" aria-label="My profile: ${esc(m.name)}">${ic("hat")}<i>${m.ini}</i></a>` : `<button class="hb stone me" data-act="signout" aria-label="Sign in with your name">${ic("hat")}</button>`}</span></div>
-  <div class="hero"><svg class="topo" viewBox="0 0 480 170" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"></svg><div class="hi">Welcome${m ? ", " + esc(m.name.split(" ")[0]) : ""}</div><div class="meta">${EVENT.dates}<br>${EVENT.venue} | ${EVENT.city}</div>
+  return `<div class="hero"><svg class="topo" viewBox="0 0 480 260" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"></svg>
+    <div class="home-head"><span class="plate"><img src="assets/brand/roundtable-horizontal.jpg" alt="Pit &amp; Quarry Roundtable &amp; Conference"></span><span class="hh-r">${headBtns("", "stone")}${m ? `<a class="hb stone me" href="#/person/${m.id}" aria-label="My profile: ${esc(m.name)}">${ic("hat")}<i>${m.ini}</i></a>` : `<button class="hb stone me" data-act="signout" aria-label="Sign in with your name">${ic("hat")}</button>`}</span></div>
+    <div class="hi">Welcome${m ? ", " + esc(m.name.split(" ")[0]) : ""}</div><div class="meta">${EVENT.dates}<br>${EVENT.venue} | ${EVENT.city}</div>
     <a class="clockchip" href="#/clock">${ic("clock")}Preview clock: ${clockLabel()}</a></div>
   <div class="wrap" style="padding-top:2px">
     ${annHome()}
@@ -321,7 +322,7 @@ function contourMap(svg, o) {
 const topoT0 = performance.now();
 function startTopo() {
   const svg = $(".hero .topo"); if (!svg) return;
-  contourMap(svg, { w: 480, h: 170, seed: 7, f: .0085, amp: .5, cx: 384, cy: 46, sx: 1.25, sy: 1, R: 215, levels: contourLevels(.12, .118, 11), t0: topoT0, speed: 1.3 });   /* speed: how fast the header's lines drift (1 = the opening's pace) */
+  contourMap(svg, { w: 480, h: 260, seed: 7, f: .0085, amp: .5, cx: 384, cy: 70, sx: 1.25, sy: 1, R: 215, levels: contourLevels(.12, .118, 13), t0: topoT0, speed: 1.3 });   /* speed: how fast the header's lines drift (1 = the opening's pace) */
 }
 
 /* ------------------------------- agenda ------------------------------ */
