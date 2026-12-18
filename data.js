@@ -481,19 +481,23 @@ const TERMS = [
   ],
   [
     "Description of the service",
-    "The App is a complimentary event companion provided solely for the convenience of registered attendees of the Pit & Quarry Roundtable & Conference. It is intended to help you navigate the event by providing the agenda, roundtable discussion topics, venue details, partner recognition, attendee and partner listings, announcements from event staff and a personal note-taking feature. The App is provided only in connection with this event and is not intended for any other purpose."
+    "The App is a complimentary event companion provided solely for the convenience of registered attendees of the Pit & Quarry Roundtable & Conference. It is intended to help you navigate the event by providing the agenda, roundtable discussion topics, venue details, partner recognition, attendee and partner listings, announcements from event staff, a shared photo gallery and a personal note-taking feature. The App is provided only in connection with this event and is not intended for any other purpose."
   ],
   [
     "Information we collect",
-    "To provide its features, the App makes available and processes the following categories of information: (a) your name, company affiliation and role, as provided during event registration; (b) any notes you choose to record using the note-taking feature, which are stored only on your own device and are not transmitted to or retained by our systems; (c) if you choose to turn on push notifications, a unique device messaging token that allows us to deliver announcements to your device; (d) anonymous counts of how often partner pages are viewed and the \"App made possible by\" logo is tapped, recorded against a random number for your device and not against your name; and (e) limited technical information, such as whether the App is running as an installed home-screen application. The App does not request or require access to your contacts, location, photos or other device data."
+    "To provide its features, the App makes available and processes the following categories of information: (a) your name, company affiliation and role, as provided during event registration; (b) any notes you choose to record using the note-taking feature, which are stored only on your own device and are not transmitted to or retained by our systems; (c) any photographs you choose to upload to the shared photo gallery, together with your name and the time of the upload; (d) if you choose to turn on push notifications, a unique device messaging token that allows us to deliver announcements to your device; (e) anonymous counts of how often partner pages are viewed and the \"App made possible by\" logo is tapped, recorded against a random number for your device and not against your name; and (f) limited technical information, such as whether the App is running as an installed home-screen application. The App does not request or require access to your contacts, location or other device data. It reads only the photographs you select when you add them to the gallery."
   ],
   [
     "How your information is used and shared",
-    "Information processed by the App is used to operate the event experience and deliver announcements. Your name, company and role may be displayed to other attendees in the App's People section, consistent with the networking purpose of the event. Business contact details for Pit & Quarry staff are displayed so attendees can reach the event team. Notes you record in the App are private: they are stored only on your own device, are not synchronized to the event's systems and cannot be accessed or viewed by event organizers or staff. Event staff can see which attendees have turned on push notifications. Anonymous usage counts may be shared with event partners and sponsors as totals only. We do not sell your information to third parties."
+    "Information processed by the App is used to operate the event experience and deliver announcements. Your name, company and role may be displayed to other attendees in the App's People section, consistent with the networking purpose of the event. Photographs you upload to the gallery are displayed, with your name, to everyone who uses the App. Event staff can download photographs from the gallery, and North Coast Media may use them as described in the Photo gallery section of these Terms. Business contact details for Pit & Quarry staff are displayed so attendees can reach the event team. Notes you record in the App are private: they are stored only on your own device, are not synchronized to the event's systems and cannot be accessed or viewed by event organizers or staff. Event staff can see which attendees have turned on push notifications. Anonymous usage counts may be shared with event partners and sponsors as totals only. We do not sell your information to third parties."
   ],
   [
     "Notes",
     "The note-taking feature is provided for your convenience in capturing thoughts during the event. Notes are stored only on your own device. Because notes exist only on your device, they may be lost if you clear your browser data, remove the App or change devices. You can copy your notes or download them as a text file or a CSV file at any time from the My notes page. We make no guarantee regarding the permanence, availability or recoverability of any note, and you are responsible for keeping a copy of any information you consider important."
+  ],
+  [
+    "Photo gallery",
+    "The App includes a shared photo gallery. Any photograph you upload is visible, together with your name, to everyone who uses the App, and is stored on the event's cloud servers. Upload only images that are appropriate for a professional audience and that you have the right to share. Do not upload photographs that contain confidential information or that show people who have not agreed to be photographed or to have their image shared. You can delete a photograph you uploaded at any time from the gallery. Pit & Quarry staff can download photographs from the gallery. By uploading a photograph, you give North Coast Media permission to download it and to use it, without payment, in Pit & Quarry's print and digital publications, websites, social media and event promotion. The Organizer may remove any photograph at its sole discretion and without notice. Deleting a photograph removes it from the gallery but does not recall copies that event staff have already downloaded."
   ],
   [
     "On-the-record discussions",
@@ -505,11 +509,11 @@ const TERMS = [
   ],
   [
     "Data storage and security",
-    "Announcements and push notification tokens are stored using Google Firebase services, with data maintained on servers located in the United States. We employ reasonable administrative and technical measures intended to protect the information handled by the App. However, no method of electronic transmission or storage is completely secure, and we cannot and do not guarantee the absolute security of any information. You use the App at your own risk."
+    "Announcements, push notification tokens and gallery photographs are stored using Google Firebase services, with data maintained on servers located in the United States. We employ reasonable administrative and technical measures intended to protect the information handled by the App. However, no method of electronic transmission or storage is completely secure, and we cannot and do not guarantee the absolute security of any information. You use the App at your own risk."
   ],
   [
     "Data retention",
-    "Announcements and push notification tokens may be retained for the duration of the event and may be deleted or otherwise made inaccessible after the event ends, at the Organizer's discretion and without prior notice. You should not rely on the App as a long-term storage system for any information."
+    "Announcements, push notification tokens and gallery photographs may be retained for the duration of the event and may be deleted or otherwise made inaccessible after the event ends, at the Organizer's discretion and without prior notice. Photographs that event staff have downloaded may be kept after the event. You should not rely on the App as a long-term storage system for any information."
   ],
   [
     "Third-party services",
@@ -521,7 +525,7 @@ const TERMS = [
   ],
   [
     "Acceptable use",
-    "You agree to use the App only for lawful purposes and only in connection with the Pit & Quarry Roundtable & Conference. You agree not to interfere with or disrupt the App or its underlying services; to attempt to gain unauthorized access to any system or data; or to impersonate any person or entity. The Organizer may suspend or revoke access to the App at any time for any reason, including violation of these Terms."
+    "You agree to use the App only for lawful purposes and only in connection with the Pit & Quarry Roundtable & Conference. You agree not to interfere with or disrupt the App or its underlying services; to attempt to gain unauthorized access to any system or data; to upload any photograph that is unlawful, offensive or not yours to share; or to impersonate any person or entity. The Organizer may suspend or revoke access to the App at any time for any reason, including violation of these Terms."
   ],
   [
     "Access",

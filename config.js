@@ -1,5 +1,5 @@
 /* Pit & Quarry Roundtable app: settings shared by the page and the service worker. */
-const APP_VERSION = "2026.12.17.2";
+const APP_VERSION = "2026.12.17.3";
 
 /* Firebase (shared announcements and push): web app "P&Q Roundtable" in the NCM Summit
    project lpgsummittest-3ea64, with its own database instance pq-roundtable-2026.
@@ -28,4 +28,7 @@ const PUSH_TITLE = "P&Q Roundtable";
 
 /* P&Q staff enter a code once per device before sending an announcement.
    Only its SHA-256 hash is kept here. */
+/* The staff code. false = off: anyone signed in under a P&Q staff name can send announcements, open the
+   staff reports and download or remove photos. Set to true to ask for the code again. */
+const STAFF_CODE_ON = false;
 const STAFF_CODE_HASH = "a0c91c5601b6b5349aa35096f12e185b95a029e5fb484184810cbd3344c0ddc2";

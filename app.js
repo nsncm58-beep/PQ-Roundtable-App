@@ -252,6 +252,8 @@ function viewHome() {
     ${isStaff() ? `<div class="sec-h"><span>P&amp;Q staff</span></div><a class="btn dark block" href="#/announce">${ic("send")}Send an announcement</a><a class="btn line block" href="#/reports" style="margin-top:8px">${ic("users")}Staff reports</a>` : ""}
     ${PUSH.status().on ? "" : `<a class="nudge" href="#/alerts">${ic("bell")}<span>Turn on notifications for announcements</span>${ic("chev")}</a>`}
     ${sp ? `<div style="margin-top:18px">${sp}</div>` : ""}
+    <div class="sec-h"><span>Photos</span></div>
+    <a class="card row" style="border-radius:12px;border:1px solid var(--line)" href="#/photos"><span class="ic">${ic("image")}</span><span class="tx"><span class="nm">Event photos</span><span class="co" style="display:block">See and share photos from the Roundtable</span></span><span class="chev">${ic("chev")}</span></a>
     <div class="sec-h"><span>Quick links</span></div>
     <div class="tiles t4">${tiles.map(t => `<a class="tile" href="${t[0]}">${ic(t[1])}<span>${t[2]}</span></a>`).join("")}</div>
     <div class="foot"><img src="assets/brand/pq-logo-red.png" alt="Pit &amp; Quarry">Presented by Pit &amp; Quarry, a North Coast Media brand<br>${m ? `Signed in as ${esc(m.name)}.` : "Browsing as a guest."} <button data-act="signout" class="red" style="font-weight:600">${m ? "Switch attendee" : "Sign in"}</button><br>Proof of concept | ${EVENT.year} edition | Version ${APP_VERSION}<br><a href="#/terms" style="text-decoration:underline">Terms and conditions</a></div>
@@ -681,7 +683,7 @@ async function track(kind, item) {
   } catch (e) {}
 }
 async function sha256(s) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
-const staffOpen = () => { try { return localStorage.getItem("pqrt26.staff") === STAFF_CODE_HASH; } catch (e) { return false; } };
+const staffOpen = () => { if (!STAFF_CODE_ON) return true; try { return localStorage.getItem("pqrt26.staff") === STAFF_CODE_HASH; } catch (e) { return false; } };   /* with the staff code off, a staff name is enough */
 
 /* Push notifications for this device. Tokens live at shared/pushTokens/{attendee}/{id}. */
 const PUSH = {
@@ -826,8 +828,8 @@ function viewAnnounce() {
 }
 
 /* ------------------------------- router ------------------------------ */
-const VIEWS = { home: viewHome, agenda: viewAgenda, session: viewSession, topics: viewTopics, people: viewPeople, person: viewPerson, partner: viewPartner, map: viewMap, video: viewVideo, notes: viewNotes, info: viewInfo, clock: viewClock, alerts: viewAlerts, announce: viewAnnounce, reports: viewReports, terms: viewTerms };
-const TABOF = { home: "home", agenda: "agenda", session: "agenda", topics: "topics", people: "people", person: "people", partner: "people", map: "home", video: "home", notes: "home", info: "home", clock: "home", alerts: "home", announce: "home", reports: "home", terms: "home" };
+const VIEWS = { home: viewHome, agenda: viewAgenda, session: viewSession, topics: viewTopics, people: viewPeople, person: viewPerson, partner: viewPartner, map: viewMap, video: viewVideo, notes: viewNotes, info: viewInfo, photos: viewPhotos, clock: viewClock, alerts: viewAlerts, announce: viewAnnounce, reports: viewReports, terms: viewTerms };
+const TABOF = { home: "home", agenda: "agenda", session: "agenda", topics: "topics", people: "people", person: "people", partner: "people", map: "home", video: "home", notes: "home", info: "home", photos: "home", clock: "home", alerts: "home", announce: "home", reports: "home", terms: "home" };
 const TABS = [["home", "Home", "home"], ["agenda", "Agenda", "cal"], ["topics", "Topics", "chat"], ["people", "People", "users"]];
 const parseH = h => { const [name, ...arg] = h.replace(/^#\/?/, "").split("/"); return { name: VIEWS[name] ? name : "home", arg: arg.map(a => { try { return decodeURIComponent(a); } catch (e) { return a; } }) }; };
 const parse = () => parseH(location.hash);
@@ -853,6 +855,7 @@ function setSeg(btn) { const seg = btn.parentElement, btns = $$("button", seg); 
 function render(anim) {
   const app = $("#app"), tabs = $("#tabs"), scr = $("#screen");
   const r = parse(), closed = isClosed();
+  if (r.name === "photos" && S.user && !closed) netReady.then(() => { if (parse().name === "photos") phStart(); }); else phStop();   /* the gallery is read only while its page is open */
   app.classList.toggle("nobar", closed);
   if (closed) {
     /* after the event: the thank-you screen, plus notes and terms (and the preview clock while previewing) */
@@ -869,6 +872,7 @@ function render(anim) {
   if (r.name === "people") fillPeople();
   if (r.name === "announce") annStats();
   if (r.name === "reports") fillReports();
+  if (r.name === "photos") fillPhotos();
   if (r.name === "notes" && r.arg[0] === "new") { const t = $('textarea[data-note="general:pad"]'); if (t) setTimeout(() => t.focus(), 380); }
   if (r.name === "topics") refreshCounts();
   if (r.name === "home") startTopo();
@@ -929,6 +933,130 @@ document.addEventListener("click", e => { const a = e.target.closest("a[data-slo
 function go(hash) { if (location.hash === hash) { render("tab"); window.scrollTo(0, 0); } else location.hash = hash; }
 function swap(hash) { history.replaceState(null, "", hash); stack[stack.length - 1] = hash; }
 
+/* ------------------------------- photos ------------------------------ */
+/* A shared gallery. Each photo is saved in two parts: a small thumbnail with who added it and
+   when at shared/photos/{id} (all the gallery page loads), and the full picture at
+   shared/photoFull/{id} (loaded only when someone opens it). The gallery is read only while its
+   page is open. On a local preview photos stay in this browser. */
+const PHOTO_MAX = 100, DEMO_PH = "pqrt26.demo.photos";
+const PH = { list: [], ready: false, busy: false, note: "", full: {}, ref: null };
+const okImg = s => typeof s === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+const phWait = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+const canModerate = () => isStaff() && staffOpen();   /* delete any photo, download: a staff name, plus the staff code when it is on */
+const demoPh = () => { try { return JSON.parse(localStorage.getItem(DEMO_PH)) || []; } catch (e) { return []; } };
+function phSet(list) {
+  PH.list = list.filter(p => p && p.id && okImg(p.th)).sort((a, b) => b.ts - a.ts); PH.ready = true;
+  if (booted && parse().name === "photos") fillPhotos();
+}
+function phStart() {
+  if (PH.ref) return;
+  if (!db) { if (!PH.ready) phSet(demoPh()); return; }
+  PH.ref = db.ref("shared/photos");
+  PH.ref.on("value", snap => { const v = snap.val() || {}; phSet(Object.keys(v).map(id => ({ ...v[id], id }))); }, () => phSet(PH.list));
+}
+function phStop() { if (PH.ref) { PH.ref.off(); PH.ref = null; } }
+function viewPhotos() {
+  return `${top("Photos", true)}<div class="wrap">
+    <p class="small muted" style="margin:2px 2px 12px">Share your photos from the Roundtable. Everyone using the app can see them, with your name.</p>
+    ${me() ? `<label class="btn block ph-add${PH.busy ? " busy" : ""}">${ic("plus")}<span id="ph-lbl">${PH.busy ? PH.note : "Add photos"}</span><input type="file" id="ph-in" accept="image/*" multiple${PH.busy ? " disabled" : ""}></label>`
+      : `<button class="btn block" data-act="signout">Sign in with your name to add photos</button>`}
+    ${isStaff() && !staffOpen() ? `<p class="small muted" style="margin:10px 2px 0">P&amp;Q staff: <a href="#/reports" style="text-decoration:underline">enter the staff code</a> to download or remove photos.</p>` : ""}
+    <div class="sec-h"><span>Gallery</span><span class="cnt" id="ph-count"></span></div>
+    <div id="ph-grid"></div>
+    <p class="small muted" style="margin:16px 2px 0">Add only photos that are yours to share. P&amp;Q staff can download photos from the gallery and may use them in Pit &amp; Quarry coverage. See the <a href="#/terms" style="text-decoration:underline">terms and conditions</a>.</p>
+  </div>`;
+}
+function fillPhotos() {
+  const g = $("#ph-grid"), c = $("#ph-count"); if (!g) return;
+  c.textContent = PH.ready ? `${PH.list.length} of ${PHOTO_MAX}` : "";
+  g.className = PH.ready && PH.list.length ? "pgrid" : "";
+  g.innerHTML = !PH.ready ? `<div class="card small muted" style="text-align:center">Loading photos…</div>`
+    : PH.list.length ? PH.list.map(p => `<button class="pth" data-act="photo" data-id="${esc(p.id)}" aria-label="Photo from ${esc(p.name || "an attendee")}"><img src="${p.th}" alt="" loading="lazy"></button>`).join("")
+    : `<div class="card small muted" style="text-align:center">No photos yet. Be the first to add one.</div>`;
+}
+function phBusy() {
+  const l = $("#ph-lbl"), a = $(".ph-add"), i = $("#ph-in");
+  if (l) l.textContent = PH.busy ? PH.note : "Add photos"; if (a) a.classList.toggle("busy", PH.busy); if (i) i.disabled = PH.busy;
+}
+/* Reading the picture: a plain <img> with a time limit. (createImageBitmap can stall on large iPhone photos.) */
+function phSource(file) {
+  return phWait(new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => res({ im, done: () => URL.revokeObjectURL(u) }); im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("read")); }; im.src = u;
+  }), 15000);
+}
+function phDraw(im, edge, q) {
+  const w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, edge / Math.max(w, h)), cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+  cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+  return cv.toDataURL("image/jpeg", q);
+}
+async function phMake(file) {
+  const { im, done } = await phSource(file);
+  try {
+    if (!im.naturalWidth || !im.naturalHeight) throw new Error("read");
+    let edge = 1600, full = phDraw(im, edge, .82);
+    while (full.length > 800000 && edge > 700) { edge = Math.round(edge * .82); full = phDraw(im, edge, .8); }   /* shrink until it is under about 600 KB */
+    const th = phDraw(im, 320, .72);
+    if (!okImg(full) || !okImg(th) || full.length > 900000 || th.length > 80000) throw new Error("read");
+    return { full, th };
+  } finally { done(); }
+}
+async function phSave(pic) {
+  const m = me(), meta = { by: m.id, name: m.name, ts: Date.now(), th: pic.th };
+  if (db) {
+    const id = db.ref("shared/photos").push().key;
+    await phWait(db.ref("shared/photoFull/" + id).set(pic.full), 45000);   /* the big part first, so the gallery never lists a photo it cannot open */
+    try { await phWait(db.ref("shared/photos/" + id).set(meta), 20000); }
+    catch (e) { db.ref("shared/photoFull/" + id).remove().catch(() => {}); throw e; }
+    PH.full[id] = pic.full;
+  } else {
+    const id = "d" + Date.now() + Math.random().toString(36).slice(2, 6), l = [{ ...meta, id }, ...PH.list];
+    PH.full[id] = pic.full; try { localStorage.setItem(DEMO_PH, JSON.stringify(l)); } catch (e) {}
+    phSet(l);
+  }
+}
+async function phAdd(files) {
+  if (PH.busy || !me() || !files.length) return;
+  const room = PHOTO_MAX - PH.list.length;
+  if (room <= 0) { toast("The gallery is full"); const i = $("#ph-in"); if (i) i.value = ""; return; }
+  const todo = files.slice(0, room); let ok = 0, why = "";
+  PH.busy = true;
+  for (let n = 0; n < todo.length; n++) {
+    PH.note = todo.length > 1 ? `Adding ${n + 1} of ${todo.length}…` : "Adding photo…"; phBusy();
+    let pic = null;
+    try { pic = await phMake(todo[n]); } catch (e) { why = "read"; }
+    if (pic) try { await phSave(pic); ok++; } catch (e) { why = "save"; }
+  }
+  PH.busy = false; PH.note = ""; phBusy(); { const i = $("#ph-in"); if (i) i.value = ""; }
+  toast(ok === todo.length ? (ok === 1 ? "Photo added" : ok + " photos added") : ok ? `${ok} of ${todo.length} photos added`
+    : why === "read" ? "That photo could not be read" : "The photo could not be saved. Check your connection.");
+}
+async function phFull(id) {
+  if (PH.full[id]) return PH.full[id];
+  if (!db) return "";
+  try {
+    const v = (await phWait(db.ref("shared/photoFull/" + id).once("value"), 20000)).val();
+    if (okImg(v)) { const k = Object.keys(PH.full); if (k.length > 11) delete PH.full[k[0]]; PH.full[id] = v; return v; }
+  } catch (e) {}
+  return "";
+}
+async function phOpen(id) {
+  const p = PH.list.find(x => x.id === id); if (!p) return;
+  const mod = canModerate(), mine = p.by === S.user, who = esc(p.name || "An attendee");
+  openOverlay(`<img id="ph-big" data-id="${esc(id)}" src="${PH.full[id] || p.th}" alt="Photo from ${who}">
+    <div class="cap">${who} | ${apWhen(p.ts)}</div>
+    ${mod || mine ? `<div class="ph-acts">${mod ? `<button data-act="phdl" data-id="${esc(id)}">${ic("down")}Download</button>` : ""}<button class="del" data-act="phdel" data-id="${esc(id)}">Delete photo</button></div>` : ""}`);
+  const full = await phFull(id), im = $("#ph-big"); if (full && im && im.dataset.id === id && im.src !== full) im.src = full;
+}
+async function phDel(id) {
+  if (db) { await phWait(db.ref("shared/photos/" + id).remove(), 20000); db.ref("shared/photoFull/" + id).remove().catch(() => {}); }
+  else { const l = PH.list.filter(p => p.id !== id); try { localStorage.setItem(DEMO_PH, JSON.stringify(l)); } catch (e) {} phSet(l); }
+  delete PH.full[id];
+}
+document.addEventListener("change", e => { if (e.target.id === "ph-in") phAdd([...e.target.files]); });
+
+
 /* -------------------------- overlay and toast ------------------------- */
 function openOverlay(html) { const o = $("#overlay"); o.innerHTML = `<button class="x" data-act="closeov" aria-label="Close">${ic("x")}</button>${html}`; o.hidden = false; document.body.style.overflow = "hidden"; }
 function closeOverlay() { const o = $("#overlay"); if (o.hidden) return; o.hidden = true; o.innerHTML = ""; document.body.style.overflow = ""; }
@@ -941,6 +1069,20 @@ document.addEventListener("click", async e => {
   const el = e.target.closest("[data-act]"); if (!el) return;
   const act = el.dataset.act, v = el.dataset.v, id = el.dataset.id;
   switch (act) {
+    case "photo": phOpen(id); break;
+    case "phdel": {
+      if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Tap again to delete"; break; }
+      const p = PH.list.find(x => x.id === id); if (!p || !(p.by === S.user || canModerate())) break;
+      el.disabled = true;
+      try { await phDel(id); closeOverlay(); toast("Photo deleted"); } catch (err) { el.disabled = false; toast("It could not be deleted. Check your connection."); }
+      break;
+    }
+    case "phdl": {
+      const p = PH.list.find(x => x.id === id); if (!p || !canModerate()) break;
+      try { const blob = await (await fetch((await phFull(id)) || p.th)).blob(); download(`PQ-Roundtable-${EVENT.year}-${slug(p.name || "photo")}-${String(p.ts).slice(-6)}.jpg`, blob, "image/jpeg"); }
+      catch (err) { toast("It could not be downloaded. Try again."); }
+      break;
+    }
     case "back": { const r = parse(); if (stack.length > 1) history.back(); else go("#/" + (TABOF[r.name] || "home")); break; }
     case "signin": { const pid = $("#si-sel").value; if (!person(pid)) break; S.user = pid; UI.offSignIn = false; save(); pushAskNow(); if (db) PUSH.refresh(); go("#/home"); toast("Welcome, " + person(pid).name.split(" ")[0]); break; }
     case "guest": S.user = "guest"; save(); pushAskNow(); go("#/home"); break;
