@@ -326,29 +326,15 @@ function startTopo() {
 }
 
 /* ------------------------------- agenda ------------------------------ */
-/* Core sample: each session is a layer of rock; the red bit marks how far the day has drilled. */
-const agList = (day, pos) => { const l = AGENDA[day]; return `<div class="veil"></div><div class="bit" hidden></div>` + l.map((s, i) => agRow(s, pos, i, l.length)).join(""); };
-function placeCore(drill) {
-  const l = $("#ag-list"); if (!l) return;
-  const rows = $$(".ag-row", l), veil = $(".veil", l), bit = $(".bit", l);
-  let y = 0, live = false, future = false;
-  rows.forEach((r, i) => {
-    const past = r.classList.contains("past"), on = r.classList.contains("live");
-    if (past || on) y = Math.max(y, r.offsetTop + r.offsetHeight - (i === rows.length - 1 ? 12 : 0)); else future = true;
-    if (on) live = true;
-  });
-  const set = () => { veil.style.top = bit.style.top = y + "px"; };
-  bit.hidden = !y || (!live && !future);
-  if (drill && y && !RM) { veil.style.transition = bit.style.transition = "none"; veil.style.top = bit.style.top = "0px"; void l.offsetWidth; veil.style.transition = bit.style.transition = ""; requestAnimationFrame(set); }
-  else set();
-}
+/* Timeline: each session is a dot on a thin line; the row's state (past, live or still to come) colors it in CSS. */
+const agList = (day, pos) => { const l = AGENDA[day]; return l.map((s, i) => agRow(s, pos, i, l.length)).join(""); };
 function agRow(s, pos, i, n) {
   const st = sessState(s, pos);
   const meta = [s.loc ? locLink(s.loc) : "", s.optional ? '<span class="tag">Optional</span>' : "", s.note ? `<span>${esc(s.note)}</span>` : "", getNote("session:" + s.id) ? `<span class="red" style="display:inline-flex">${ic("pencil").replace("<svg", '<svg style="width:14px;height:14px"')}</span>` : ""].filter(Boolean).join("");
   return `<div class="ag-row ${s.minor ? "minor" : ""} ${st}${i === 0 ? " first" : ""}${i === n - 1 ? " last" : ""}">
-    <span class="core pt${i % 5}"></span>
+    <span class="core"></span>
     <div class="ag-t">${s.time}</div>
-    <div class="ag-b"><a class="ag-ti" href="#/session/${s.id}">${esc(s.title)}${st === "live" ? ' <span class="tag now">Now</span>' : ""}</a>
+    <div class="ag-b"><a class="ag-ti" href="#/session/${s.id}">${esc(s.title)}</a>
       ${s.with ? `<div class="ag-w">${s.speaker ? "with " : ""}${esc(s.with)}</div>` : ""}
       ${meta ? `<div class="ag-m">${meta}</div>` : ""}
       ${s.sponsor ? `<a class="ag-sp" href="#/partner/${s.sponsor}">Sponsored by <img src="${logo(s.sponsor)}" alt="${esc(partner(s.sponsor).name)}"></a>` : ""}
@@ -886,7 +872,6 @@ function render(anim) {
   if (r.name === "notes" && r.arg[0] === "new") { const t = $('textarea[data-note="general:pad"]'); if (t) setTimeout(() => t.focus(), 380); }
   if (r.name === "topics") refreshCounts();
   if (r.name === "home") startTopo();
-  if (r.name === "agenda") placeCore(anim === "tab");
   if (r.name === "map" && MAP_SPOTS[r.arg[0]]) { const img = $("#mapimg"); const go = () => centerSpot(r.arg[0]); img.complete ? setTimeout(go, 60) : img.addEventListener("load", go, { once: true }); }
   $$("textarea").forEach(grow);
   animate(scr, anim);
@@ -960,7 +945,7 @@ document.addEventListener("click", async e => {
     case "signin": { const pid = $("#si-sel").value; if (!person(pid)) break; S.user = pid; UI.offSignIn = false; save(); pushAskNow(); if (db) PUSH.refresh(); go("#/home"); toast("Welcome, " + person(pid).name.split(" ")[0]); break; }
     case "guest": S.user = "guest"; save(); pushAskNow(); go("#/home"); break;
     case "signout": S.user = null; save(); UI.aud = null; go("#/home"); break;
-    case "day": { UI.day = v; setSeg(el); const l = $("#ag-list"); l.innerHTML = agList(v, nowPos()); animate(l, "soft"); placeCore(true); break; }
+    case "day": { UI.day = v; setSeg(el); const l = $("#ag-list"); l.innerHTML = agList(v, nowPos()); animate(l, "soft"); break; }
     case "seat": {
       const n = TOPICS.length, i = v === "next" ? (UI.topic + 1) % n : +v; if (i === UI.topic) break;
       turnTo(i);
@@ -1134,8 +1119,6 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js?v=" + APP_VERSION, { scope: "./" }).catch(() => {});
   navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.go && S.user) go(e.data.go); });
 }
-window.addEventListener("resize", () => placeCore());
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeCore());
 netReady = netInit().catch(() => {});
 { const r0 = parse(); if (S.user && !isClosed() && r0.name === "partner" && partner(r0.arg[0])) track("partnerViews", r0.arg[0]); }
 render("tab");
