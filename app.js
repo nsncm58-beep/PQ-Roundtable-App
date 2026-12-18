@@ -231,7 +231,7 @@ function nowNext() {
   if (!live.length && !next.length) return { after: true, pos };
   return { live, next, nextDay, pos };
 }
-const nnCard = (s, now) => `<a class="nn${now ? "" : " next"}" href="#/session/${s.id}"><div class="t">${now ? '<span class="tag now">Now</span> ' : ""}${s.time}</div><div class="ti">${esc(s.title)}</div>${s.with ? `<div class="lo">${s.speaker ? "with " : ""}${esc(s.with)}</div>` : ""}${s.loc ? `<div class="lo">${ic("pin")}${esc(s.loc)}</div>` : ""}</a>`;
+const nnCard = (s, now) => `<a class="nn${now ? "" : " next"}" href="#/session/${s.id}"><div class="t">${s.time}</div><div class="ti">${esc(s.title)}</div>${s.with ? `<div class="lo">${s.speaker ? "with " : ""}${esc(s.with)}</div>` : ""}${s.loc ? `<div class="lo">${ic("pin")}${esc(s.loc)}</div>` : ""}</a>`;
 function viewHome() {
   const m = me(), nn = nowNext();
   let nnHtml;
@@ -358,7 +358,7 @@ function viewSession([id]) {
   const st = sessState(s, nowPos()), spk = s.speaker && speaker(s.speaker);
   const dress = s.dress || (s.dayIdx === 1 && !s.minor ? WED_DRESS : "");
   const links = { video: ["#/video", "video", "See the interview questions"], topics: ["#/topics", "chat", "Open the roundtable topics"] }[s.link];
-  return `${top("Session", true)}${strata(`${s.day.label} | ${s.time}${st === "live" ? ' <span class="tag now">Now</span>' : ""}`, s.title)}<div class="wrap">
+  return `${top("Session", true)}${strata(`${s.day.label} | ${s.time}`, s.title)}<div class="wrap">
     ${s.with && !spk ? `<p style="font-weight:600;font-size:16px">${esc(s.with)}</p>` : ""}
     <div class="card" style="margin-top:12px;padding:4px 14px">
       ${s.loc ? `<div class="kv">${ic("pin")}<div><b>${esc(s.loc)}</b>${MAP_SPOTS[s.loc] ? `<br><a href="#/map/${enc(s.loc)}">Show on the resort map</a>` : ""}</div></div>` : ""}

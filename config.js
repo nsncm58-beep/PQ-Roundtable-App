@@ -1,5 +1,5 @@
 /* Pit & Quarry Roundtable app: settings shared by the page and the service worker. */
-const APP_VERSION = "2026.12.17.1";
+const APP_VERSION = "2026.12.17.2";
 
 /* Firebase (shared announcements and push): web app "P&Q Roundtable" in the NCM Summit
    project lpgsummittest-3ea64, with its own database instance pq-roundtable-2026.
