@@ -467,6 +467,11 @@ function fillPeople() {
   list.forEach(p => { const L = p.sort[0].toUpperCase(); if (L !== last) { html += `<div class="alpha">${L}</div>`; last = L; } html += personRow(p); });
   el.innerHTML = `<div class="list">${html}</div>`;
 }
+/* The way out for someone who picked the wrong name. Notes stay with the name they were taken under. */
+function switchLine() {
+  const m = me(); if (!m) return "";
+  return `<p class="swl">Signed in as ${esc(m.name)}. <button data-act="signout">Not you? Switch attendee</button></p>`;
+}
 function viewPerson([id]) {
   const p = person(id); if (!p) return viewPeople([]);
   const pt = p.partner && partner(p.partner), sp = speaker(p.id), panel = PANEL.panelists.some(x => slug(x.name) === p.id), mine = p.id === S.user;
@@ -476,7 +481,7 @@ function viewPerson([id]) {
     ${sp ? `<a class="card row" style="margin-top:10px;border-radius:12px;border:1px solid var(--line)" href="#/session/${sp.session}"><span class="ic">${ic("mic")}</span><span class="tx"><span class="nm">${esc(SESS[sp.session].title)}</span><span class="co" style="display:block">${SESS[sp.session].day.short}, ${SESS[sp.session].time}</span></span><span class="chev">${ic("chev")}</span></a>` : ""}
     ${panel ? `<a class="card row" style="margin-top:10px;border-radius:12px;border:1px solid var(--line)" href="#/session/${PANEL.session}"><span class="ic">${ic("mic")}</span><span class="tx"><span class="nm">Panelist: ${esc(PANEL.title)}</span><span class="co" style="display:block">Wednesday, ${SESS[PANEL.session].time}</span></span><span class="chev">${ic("chev")}</span></a>` : ""}
     ${pt ? `<a class="card row" style="margin-top:10px;border-radius:12px;border:1px solid var(--line)" href="#/partner/${pt.id}"><img src="${logo(pt.id)}" alt="" style="height:38px;max-width:110px;object-fit:contain"><span class="tx"><span class="nm">${esc(pt.name)}</span><span class="co" style="display:block">${pt.tier[0].toUpperCase() + pt.tier.slice(1)} partner</span></span><span class="chev">${ic("chev")}</span></a>` : ""}
-    ${mine ? "" : `<div class="sec-h"><span>Notes</span></div><div class="card">${noteBox("person:" + p.id, "What did you talk about? Any follow-up?")}</div>`}
+    ${mine ? switchLine() : `<div class="sec-h"><span>Notes</span></div><div class="card">${noteBox("person:" + p.id, "What did you talk about? Any follow-up?")}</div>`}
   </div>`;
 }
 function viewPartner([id]) {
@@ -591,7 +596,8 @@ function viewInfo() {
     <div class="sec-h"><span>From the publisher</span></div>
     <div class="card letter"><b>${esc(WELCOME.title)}</b>${WELCOME.paras.map(p => `<p>${esc(p)}</p>`).join("")}<div class="sig"><b>${WELCOME.by}</b><br><span class="muted">${WELCOME.byTitle}</span></div></div>
     ${STAFF.map(g => `<div class="sec-h"><span>P&amp;Q staff: ${g.group.toLowerCase()}</span></div><div class="list">${g.people.map(x => { const p = person(slug(x[0])); return `<a class="row" href="#/person/${p.id}">${avatar(p)}<span class="tx"><span class="nm">${x[0]}</span><span class="co" style="display:block">${x[1]}</span></span><span class="chev">${ic("chev")}</span></a>`; }).join("")}</div>`).join("")}
-    <p class="small" style="margin:20px 2px 0;text-align:center"><a class="muted" style="text-decoration:underline" href="#/terms">Terms and conditions</a></p>
+    ${switchLine()}
+    <p class="small" style="margin:${me() ? 8 : 20}px 2px 0;text-align:center"><a class="muted" style="text-decoration:underline" href="#/terms">Terms and conditions</a></p>
   </div>`;
 }
 function viewTerms() {
@@ -951,7 +957,7 @@ document.addEventListener("click", async e => {
   const act = el.dataset.act, v = el.dataset.v, id = el.dataset.id;
   switch (act) {
     case "back": { const r = parse(); if (stack.length > 1) history.back(); else go("#/" + (TABOF[r.name] || "home")); break; }
-    case "signin": { const pid = $("#si-sel").value; if (!person(pid)) break; S.user = pid; UI.offSignIn = false; save(); pushAskNow(); go("#/home"); toast("Welcome, " + person(pid).name.split(" ")[0]); break; }
+    case "signin": { const pid = $("#si-sel").value; if (!person(pid)) break; S.user = pid; UI.offSignIn = false; save(); pushAskNow(); if (db) PUSH.refresh(); go("#/home"); toast("Welcome, " + person(pid).name.split(" ")[0]); break; }
     case "guest": S.user = "guest"; save(); pushAskNow(); go("#/home"); break;
     case "signout": S.user = null; save(); UI.aud = null; go("#/home"); break;
     case "day": { UI.day = v; setSeg(el); const l = $("#ag-list"); l.innerHTML = agList(v, nowPos()); animate(l, "soft"); placeCore(true); break; }
